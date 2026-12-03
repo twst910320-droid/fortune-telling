@@ -1,10 +1,10 @@
-const CACHE_NAME = 'bagua-cache-v1.2';
+const CACHE_NAME = 'bagua-cache-v1.3';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './bagua.csv',
-  './bagua.csv?v=v1.2'
+  './bagua.csv?v=v1.3'
 ];
 
 self.addEventListener('install', (event) => {
@@ -27,18 +27,19 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Network-First：有網路優先抓最新版並更新快取；斷網才讀離線快取
 self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((response) => {
-        if (!response || response.status !== 200 || response.type !== 'basic') {
-          return response;
+    fetch(event.request, { cache: 'no-cache' })
+      .then((response) => {
+        if (response && response.status === 200 && response.type === 'basic') {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         return response;
-      });
-    })
+      })
+      .catch(() => caches.match(event.request))
   );
 });

@@ -457,7 +457,7 @@
         <h1>八卦銅元占卜</h1>
         <p>諸葛神數 384 籤離線版</p>
       </div>
-      <span class="version-badge" id="versionBadge">v1.2</span>
+      <span class="version-badge" id="versionBadge">v1.3</span>
     </header>
 
     <section class="card">
@@ -519,11 +519,11 @@
       </div>
     </details>
 
-    <footer id="footerVersion">八卦銅元占卜 PWA · v1.2 · 離線支援</footer>
+    <footer id="footerVersion">八卦銅元占卜 PWA · v1.3 · 離線支援</footer>
   </div>
 
   <script>
-    const APP_VERSION = 'v1.2';
+    const APP_VERSION = 'v1.3';
     document.getElementById('versionBadge').textContent = APP_VERSION;
     document.getElementById('footerVersion').textContent = `八卦銅元占卜 PWA · ${APP_VERSION} · 離線支援`;
 
@@ -893,10 +893,20 @@
     document.getElementById('drawBtn').addEventListener('click', runShuffleAndDraw);
     document.getElementById('resetBtn').addEventListener('click', resetAll);
 
-    // 註冊 Service Worker
+    // 註冊 Service Worker（自動檢查更新並在接管後自動重整）
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+          reg.update().catch(() => {});
+        }).catch(() => {});
+
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!refreshing) {
+            refreshing = true;
+            window.location.reload();
+          }
+        });
       });
     }
 
