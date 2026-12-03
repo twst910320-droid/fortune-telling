@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>室內氣流模擬器 Pro v3 (修正版)</title>
+<style>
+  :root {
+    --bg: #0f172a; --panel: #1e293b; --border: #334155;
+    --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8;
+    --danger: #ef4444; --ok: #22c55e;
+  }
+  * { box-sizing: border-box; user-select: none; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  header {
+    height: 48px; background: var(--panel); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 12px; gap: 8px; flex-shrink: 0; overflow-x: auto;
+  }
+  header h1 { font-size: 15px; margin: 0 8px 0 0; color: var(--accent); white-space: nowrap; }
+  .btn {
+    background: #334155; color: var(--text); border: 1px solid #475569; border-radius: 6px;
+    padding: 5px 10px; font-size: 12px; cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { background: #475569; }
+  .btn.active { background: var(--accent); color: #0f172a; font-weight: 600; border-color: var(--accent); }
+  .btn.danger { background: #7f1d1d; border-color: #991b1b; }
+  .sep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; flex-shrink: 0; }
+  .main { display: flex; flex: 1; min-height: 0; }
+  aside.left {
+    width: 210px; background: var(--panel); border-right: 1px solid var(--border);
+    padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0;
+  }
+  aside.right {
+    width: 260px; background: var(--panel); border-left: 1px solid var(--border);
+    padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0;
+  }
+  .sec-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tool-btn {
+    background: #0f172a; border: 1px solid var(--border); color: var(--text);
+    padding: 7px 6px; border-radius: 6px; font-size: 12px; cursor: pointer; text-align: left;
+  }
+  .tool-btn:hover { border-color: var(--accent); }
+  .tool-btn.active { background: rgba(56,189,248,0.18); border-color: var(--accent); color: var(--accent); }
+  .canvas-wrap {
+    flex: 1; position: relative; background: #0b1120; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+  .hud {
+    position: absolute; bottom: 10px; left: 10px; background: rgba(15,23,42,0.85);
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .field label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+  .field input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .field input[type="number"], .field select {
+    background: #0f172a; border: 1px solid var(--border); color: var(--text);
+    border-radius: 4px; padding: 4px 6px; font-size: 12px; width: 100%;
+  }
+  .row { display: flex; gap: 6px; align-items: center; }
+  .side-view {
+    background: #0f172a; border: 1px solid var(--border); border-radius: 6px; width: 100%; height: 110px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>AirFlow Studio v3</h1>
+  <button class="btn active" id="mode-select" onclick="setTool('select')">選取 / 移動</button>
+  <button class="btn" id="mode-wall" onclick="setTool('wall')">畫牆壁 (正交吸附)</button>
+  <button class="btn" onclick="undo()">復原 (Ctrl+Z)</button>
+  <div class="sep"></div>
+  <span style="font-size:12px;color:var(--muted)">切層:</span>
+  <select id="layer-select" class="btn" onchange="state.layer=this.value">
+    <option value="all">全室綜合 (0-330cm)</option>
+    <option value="low">低層 (0-100cm)</option>
+    <option value="mid">中層 (100-200cm)</option>
+    <option value="high">高層 (200-330cm)</option>
+  </select>
+  <div class="sep"></div>
+  <button class="btn" id="btn-play" onclick="togglePlay()">暫停模擬</button>
+  <button class="btn" onclick="resetParticles()">重置氣流</button>
+  <button class="btn" onclick="exportJSON()">儲存 JSON</button>
+  <button class="btn" onclick="document.getElementById('file-in').click()">載入 JSON</button>
+  <input type="file" id="file-in" accept=".json" style="display:none" onchange="importJSON(event)">
+</header>
+
+<div class="main">
+  <aside class="left">
+    <div>
+      <div class="sec-title">氣流設備 (點擊放置)</div>
+      <div class="grid-2">
+        <button class="tool-btn" id="add-ac" onclick="setTool('add','ac')">❄️ 冷氣機</button>
+        <button class="tool-btn" id="add-fan" onclick="setTool('add','fan')">🌀 循環扇</button>
+        <button class="tool-btn" id="add-heater" onclick="setTool('add','heater')">🔥 煤油暖爐</button>
+        <button class="tool-btn" id="add-window" onclick="setTool('add','window')">🪟 窗戶</button>
+        <button class="tool-btn" id="add-balcony" onclick="setTool('add','balcony')">🚪 陽台門</button>
+      </div>
+    </div>
+    <div>
+      <div class="sec-title">您的專屬傢俱</div>
+      <div class="grid-2">
+        <button class="tool-btn" id="add-lsofa" onclick="setTool('add','lsofa')">🛋️ L型沙發</button>
+        <button class="tool-btn" id="add-wardrobe240" onclick="setTool('add','wardrobe240')">🗄️ 240衣櫃</button>
+        <button class="tool-btn" id="add-cab180" onclick="setTool('add','cab180')">📦 180高櫃</button>
+        <button class="tool-btn" id="add-rack170" onclick="setTool('add','rack170')">🪜 170簍空架</button>
+        <button class="tool-btn" id="add-photo_cab" onclick="setTool('add','photo_cab')">🪵 125置物櫃</button>
+        <button class="tool-btn" id="add-cab75" onclick="setTool('add','cab75')">🗄️ 75矮櫃</button>
+        <button class="tool-btn" id="add-table60" onclick="setTool('add','table60')">🪑 60桌子</button>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-top:auto">
+      <b>操作提示：</b><br>
+      • 畫牆：左鍵點起點與終點，<b>右鍵或 Esc</b> 結束連畫。<br>
+      • 選取：拖曳物件移動，按 <b>R</b> 旋轉 15°，按 <b>Delete</b> 刪除。
+    </div>
+  </aside>
+
+  <div class="canvas-wrap" id="canvas-wrap">
+    <canvas id="simCanvas"></canvas>
+    <div class="hud" id="hud">座標: 0, 0 cm | 天花板: 330 cm</div>
+  </div>
+
+  <aside class="right" id="prop-panel">
+    <div class="sec-title">屬性設定</div>
+    <div id="prop-content" style="font-size:12px;color:var(--muted)">請點擊畫布上的物件或牆壁進行調整。</div>
+  </aside>
+</div>
+
+<script>
+// === 預設預載您的格局檔 ===
+const INITIAL_DATA = {
+  ceilingH: 330,
+  walls: [
+    {id:20,x1:20,y1:120,x2:490,y2:120},{id:21,x1:820,y1:120,x2:820,y2:420},
+    {id:22,x1:820,y1:420,x2:20,y2:420},{id:23,x1:20,y1:420,x2:20,y2:120},
+    {id:27,x1:490,y1:12,x2:490,y2:120},{id:29,x1:600,y1:120,x2:600,y2:12},
+    {id:30,x1:600,y1:120,x2:710,y2:120},{id:31,x1:490,y1:12,x2:600,y2:12},
+    {id:33,x1:710,y1:120,x2:710,y2:12},{id:34,x1:710,y1:12,x2:730,y2:12},
+    {id:36,x1:820,y1:120,x2:820,y2:12},{id:37,x1:820,y1:12,x2:750,y2:12},
+    {id:38,x1:750,y1:12,x2:730,y2:12}
+  ],
+  objects: [
+    {id:5,type:"balcony",x:20,y:250,w:200,d:16,h:220,mountZ:0,angle:0,porosity:100,power:55,mirrored:false,active:false},
+    {id:7,type:"lsofa",x:500,y:340,w:225,d:150,h:35,mountZ:0,angle:180,porosity:12,power:0,mirrored:true,active:true},
+    {id:24,type:"wardrobe240",x:650,y:340,w:150,d:60,h:240,mountZ:0,angle:90,porosity:1,power:0,mirrored:false,active:true},
+    {id:32,type:"window",x:550,y:12,w:90,d:16,h:180,mountZ:90,angle:90,porosity:100,power:55,mirrored:false,active:true},
+    {id:40,type:"balcony",x:770,y:12,w:95,d:16,h:220,mountZ:0,angle:270,porosity:100,power:20,mirrored:false,active:false},
+    {id:41,type:"rack170",x:650,y:150,w:90,d:40,h:170,mountZ:0,angle:0,porosity:72,power:0,mirrored:false,active:true},
+    {id:42,type:"cab180",x:220,y:390,w:182,d:40,h:180,mountZ:0,angle:0,porosity:2,power:0,mirrored:false,active:true},
+    {id:43,type:"table60",x:370,y:270,w:120,d:60,h:60,mountZ:0,angle:0,porosity:55,power:0,mirrored:false,active:true},
+    {id:44,type:"photo_cab",x:180,y:150,w:75,d:42,h:125,mountZ:0,angle:0,porosity:20,power:0,mirrored:false,active:true},
+    {id:45,type:"ac",x:220,y:400,w:26,d:95,h:300,mountZ:260,angle:290,porosity:10,power:120,mirrored:false,active:true,vMode:"fixed",vAngle:28,hMode:"swing",hAngle:0,hRange:35,hSpeed:1},
+    {id:46,type:"cab75",x:380,y:150,w:180,d:40,h:75,mountZ:0,angle:0,porosity:5,power:0,mirrored:false,active:true}
+  ]
+};
+
+const CATALOG = {
+  ac: { name:"冷氣機", w:26, d:95, h:300, mountZ:260, porosity:10, power:120, color:"#38bdf8", vMode:"fixed", vAngle:28, hMode:"swing", hAngle:0, hRange:35, hSpeed:1 },
+  fan: { name:"循環扇", w:32, d:32, h:60, mountZ:0, porosity:50, power:95, color:"#22d3ee" },
+  heater: { name:"煤油暖爐", w:42, d:34, h:45, mountZ:0, porosity:15, power:85, color:"#fb923c" },
+  window: { name:"窗戶", w:90, d:16, h:180, mountZ:90, porosity:100, power:55, color:"#60a5fa" },
+  balcony: { name:"陽台門", w:180, d:16, h:220, mountZ:0, porosity:100, power:45, color:"#34d399" },
+  lsofa: { name:"3+2 L型沙發", w:225, d:150, h:85, mountZ:0, porosity:12, power:0, color:"#64748b" },
+  wardrobe240: { name:"240cm 衣櫃", w:150, d:60, h:240, mountZ:0, porosity:1, power:0, color:"#78716c" },
+  cab180: { name:"180cm 高櫃", w:180, d:40, h:180, mountZ:0, porosity:2, power:0, color:"#a16207" },
+  rack170: { name:"170cm 簍空架", w:90, d:40, h:170, mountZ:0, porosity:72, power:0, color:"#475569" },
+  photo_cab: { name:"125cm 置物櫃", w:75, d:42, h:125, mountZ:0, porosity:20, power:0, color:"#d6d3d1" },
+  cab75: { name:"75cm 矮櫃", w:180, d:40, h:75, mountZ:0, porosity:5, color:"#94a3b8", power:0 },
+  table60: { name:"60cm 桌子", w:120, d:60, h:60, mountZ:0, porosity:55, power:0, color:"#b45309" }
+};
+
+const state = {
+  ceilingH: 330,
+  walls: [],
+  objects: [],
+  history: [],
+  tool: 'select',
+  addType: null,
+  selected: null, // {kind:'obj'|'wall', id}
+  layer: 'all',
+  playing: true,
+  wallStart: null,
+  mouseWorld: {x:0, y:0},
+  dragging: null,
+  nextId: 100,
+  time: 0
+};
+
+// 視角轉換 (世界座標 cm -> 畫布 px)
+const view = { scale: 1, ox: 40, oy: 40 };
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+const wrap = document.getElementById('canvas-wrap');
+
+// 粒子系統 (穩定且不產生 NaN)
+const MAX_PARTICLES = 1800;
+const particles = [];
+
+function initParticles() {
+  particles.length = 0;
+  for (let i = 0; i < MAX_PARTICLES; i++) {
+    particles.push({
+      x: 40 + Math.random() * 760,
+      y: 30 + Math.random() * 380,
+      z: 20 + Math.random() * 280,
+      vx: 0, vy: 0, vz: 0,
+      temp: 0, // -1冷, 0常溫, +1熱
+      life: Math.random() * 140
+    });
+  }
+}
+
+function loadData(data) {
+  state.ceilingH = data.ceilingH || 330;
+  state.walls = (data.walls || []).map(w => ({...w}));
+  state.objects = (data.objects || []).map(o => {
+    const def = CATALOG[o.type] || {};
+    return {
+      vMode: 'fixed', vAngle: 28, hMode: 'swing', hAngle: 0, hRange: 35, hSpeed: 1,
+      ...def, ...o
+    };
+  });
+  state.selected = state.objects.find(o => o.type === 'ac')
+    ? { kind: 'obj', id: state.objects.find(o => o.type === 'ac').id }
+    : null;
+  fitView();
+  renderProps();
+}
+
+function saveHistory() {
+  state.history.push(JSON.stringify({ walls: state.walls, objects: state.objects }));
+  if (state.history.length > 30) state.history.shift();
+}
+
+function undo() {
+  if (!state.history.length) return;
+  const prev = JSON.parse(state.history.pop());
+  state.walls = prev.walls;
+  state.objects = prev.objects;
+  state.selected = null;
+  renderProps();
+}
+
+function resizeCanvas() {
+  const rect = wrap.getBoundingClientRect();
+  const w = Math.max(300, Math.floor(rect.width));
+  const h = Math.max(300, Math.floor(rect.height));
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+    fitView();
+  }
+}
+
+function fitView() {
+  if (!canvas.width || !canvas.height) return;
+  const worldW = 860, worldH = 460;
+  view.scale = Math.min((canvas.width - 60) / worldW, (canvas.height - 60) / worldH);
+  view.ox = (canvas.width - worldW * view.scale) / 2;
+  view.oy = (canvas.height - worldH * view.scale) / 2;
+}
+
+function toScreen(x, y) { return { x: x * view.scale + view.ox, y: y * view.scale + view.oy }; }
+function toWorld(sx, sy) { return { x: (sx - view.ox) / view.scale, y: (sy - view.oy) / view.scale }; }
+function snap(v) { return Math.round(v / 10) * 10; }
+
+function setTool(tool, addType = null) {
+  state.tool = tool;
+  state.addType = addType;
+  state.wallStart = null;
+  document.querySelectorAll('.btn, .tool-btn').forEach(el => el.classList.remove('active'));
+  if (tool === 'select') document.getElementById('mode-select').classList.add('active');
+  if (tool === 'wall') document.getElementById('mode-wall').classList.add('active');
+  if (tool === 'add' && addType) {
+    const el = document.getElementById('add-' + addType);
+    if (el) el.classList.add('active');
+  }
+}
+
+function togglePlay() {
+  state.playing = !state.playing;
+  document.getElementById('btn-play').textContent = state.playing ? '暫停模擬' : '繼續模擬';
+}
+
+function resetParticles() { initParticles(); }
+
+// === 幾何與碰撞 ===
+function pointToSegDist(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len2 = dx*dx + dy*dy;
+  if (len2 === 0) return Math.hypot(px - x1, py - y1);
+  let t = ((px - x1)*dx + (py - y1)*dy) / len2;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t*dx), py - (y1 + t*dy));
+}
+
+function isPointInObj(px, py, o) {
+  const rad = -o.angle * Math.PI / 180;
+  const dx = px - o.x, dy = py - o.y;
+  const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+  const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+  if (Math.abs(lx) > o.w / 2 || Math.abs(ly) > o.d / 2) return false;
+  if (o.type === 'lsofa') {
+    // L型凹槽判斷
+    const mx = o.mirrored ? -lx : lx;
+    if (mx < o.w * 0.08 && ly > -o.d * 0.05) return false;
+  }
+  return true;
+}
+
+function getLayerRange() {
+  if (state.layer === 'low') return [0, 100];
+  if (state.layer === 'mid') return [100, 200];
+  if (state.layer === 'high') return [200, state.ceilingH];
+  return [0, state.ceilingH];
+}
+
+// === 氣流物理更新 ===
+function stepSimulation() {
+  if (!state.playing) return;
+  state.time += 0.03;
+
+  // 取得所有啟用中的風源
+  const sources = state.objects.filter(o => o.active && o.power > 0);
+
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    p.life -= 1;
+
+    // 粒子重生：部分在風源口生成，部分在室內隨機生成
+    if (p.life <= 0 || p.x < 0 || p.x > 860 || p.y < 0 || p.y > 460 || isNaN(p.x)) {
+      if (sources.length > 0 && Math.random() < 0.72) {
+        const s = sources[Math.floor(Math.random() * sources.length)];
+        const rad = s.angle * Math.PI / 180;
+        const spread = (Math.random() - 0.5) * Math.min(s.w, s.d) * 0.7;
+        p.x = s.x + Math.cos(rad) * 14 - Math.sin(rad) * spread;
+        p.y = s.y + Math.sin(rad) * 14 + Math.cos(rad) * spread;
+        p.z = (s.mountZ || 0) + (s.type === 'ac' ? 10 : Math.min(60, s.h * 0.5));
+        p.vx = 0; p.vy = 0; p.vz = 0;
+        p.temp = s.type === 'ac' ? -1 : (s.type === 'heater' ? 1 : 0);
+        p.life = 90 + Math.random() * 90;
+      } else {
+        p.x = 30 + Math.random() * 780;
+        p.y = 20 + Math.random() * 390;
+        p.z = 20 + Math.random() * 280;
+        p.vx = (Math.random() - 0.5) * 0.4;
+        p.vy = (Math.random() - 0.5) * 0.4;
+        p.vz = 0;
+        p.temp = 0;
+        p.life = 80 + Math.random() * 80;
+      }
+      continue;
+    }
+
+    // 施加風源推力
+    for (let j = 0; j < sources.length; j++) {
+      const s = sources[j];
+      let baseAngle = s.angle;
+      let vDeg = 0;
+
+      if (s.type === 'ac') {
+        // 左右搖擺或固定偏角
+        if (s.hMode === 'swing') {
+          baseAngle += Math.sin(state.time * (s.hSpeed || 1) * 1.4) * (s.hRange || 35);
+        } else {
+          baseAngle += (s.hAngle || 0);
+        }
+        // 上下導風
+        if (s.vMode === 'swing') {
+          vDeg = 35 + Math.sin(state.time * 1.1) * 30;
+        } else {
+          vDeg = s.vAngle || 28;
+        }
+      }
+
+      const rad = baseAngle * Math.PI / 180;
+      const dx = p.x - s.x, dy = p.y - s.y;
+      const dist = Math.hypot(dx, dy) + 1;
+      const reach = (s.type === 'ac' ? 3.8 : 2.6) * s.power;
+
+      if (dist < reach) {
+        // 投影到出風方向
+        const along = dx * Math.cos(rad) + dy * Math.sin(rad);
+        const perp = Math.abs(-dx * Math.sin(rad) + dy * Math.cos(rad));
+        const coneWidth = 35 + along * 0.35;
+        if (along > -10 && perp < coneWidth) {
+          const strength = (1 - dist / reach) * (s.power / 100) * (s.type === 'ac' ? 1.45 : 0.85);
+          const horizFactor = Math.cos(vDeg * Math.PI / 180);
+          p.vx += Math.cos(rad) * strength * horizFactor;
+          p.vy += Math.sin(rad) * strength * horizFactor;
+          if (s.type === 'ac') {
+            p.vz -= Math.sin(vDeg * Math.PI / 180) * strength * 1.2;
+            p.temp = Math.max(-1, p.temp - 0.12);
+          } else if (s.type === 'heater') {
+            p.vz += 0.25 * strength; // 熱氣上升
+            p.temp = Math.min(1, p.temp + 0.12);
+          }
+        }
+      }
+    }
+
+    // 自然浮力 (冷空氣下沉、熱空氣上升)
+    p.vz += p.temp * 0.08;
+    p.vx *= 0.92; p.vy *= 0.92; p.vz *= 0.9;
+
+    // 微微亂流
+    p.vx += (Math.random() - 0.5) * 0.12;
+    p.vy += (Math.random() - 0.5) * 0.12;
+
+    const nx = p.x + p.vx * 2.2;
+    const ny = p.y + p.vy * 2.2;
+    p.z = Math.max(5, Math.min(state.ceilingH - 5, p.z + p.vz * 1.5));
+
+    // 牆壁阻擋
+    let blocked = false;
+    for (let w of state.walls) {
+      if (pointToSegDist(nx, ny, w.x1, w.y1, w.x2, w.y2) < 6) {
+        // 沿牆面滑動
+        const wx = w.x2 - w.x1, wy = w.y2 - w.y1;
+        const wlen = Math.hypot(wx, wy) || 1;
+        const tx = wx / wlen, ty = wy / wlen;
+        const dot = p.vx * tx + p.vy * ty;
+        p.vx = tx * dot * 0.85;
+        p.vy = ty * dot * 0.85;
+        blocked = true;
+        break;
+      }
+    }
+
+    // 2.5D 傢俱高度阻擋 (只擋住與粒子同高度的傢俱)
+    if (!blocked) {
+      for (let o of state.objects) {
+        if (o.type === 'ac' || o.type === 'window' || o.type === 'balcony' || o.type === 'fan') continue;
+        const zMin = o.mountZ || 0;
+        const zMax = zMin + o.h;
+        if (p.z >= zMin && p.z <= zMax && isPointInObj(nx, ny, o)) {
+          const passProb = (o.porosity || 0) / 100;
+          if (Math.random() > passProb) {
+            p.vx *= -0.35;
+            p.vy *= -0.35;
+            blocked = true;
+          } else {
+            p.vx *= 0.7;
+            p.vy *= 0.7;
+          }
+          break;
+        }
+      }
+    }
+
+    if (!blocked) {
+      p.x = nx;
+      p.y = ny;
+    }
+  }
+}
+
+// === 繪製 ===
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // 1. 網格 (每 50cm)
+  ctx.strokeStyle = 'rgba(148,163,184,0.08)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= 860; x += 50) {
+    const p1 = toScreen(x, 0), p2 = toScreen(x, 460);
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+  }
+  for (let y = 0; y <= 460; y += 50) {
+    const p1 = toScreen(0, y), p2 = toScreen(860, y);
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+  }
+
+  const [lzMin, lzMax] = getLayerRange();
+
+  // 2. 傢俱與設備
+  for (let o of state.objects) {
+    const zMin = o.mountZ || 0, zMax = zMin + o.h;
+    const inLayer = (state.layer === 'all') || (zMax >= lzMin && zMin <= lzMax);
+    const sp = toScreen(o.x, o.y);
+    const isSel = state.selected && state.selected.kind === 'obj' && state.selected.id === o.id;
+
+    ctx.save();
+    ctx.translate(sp.x, sp.y);
+    ctx.rotate(o.angle * Math.PI / 180);
+    ctx.globalAlpha = inLayer ? 0.92 : 0.2;
+
+    const sw = o.w * view.scale, sd = o.d * view.scale;
+    ctx.fillStyle = o.color || '#64748b';
+    ctx.strokeStyle = isSel ? '#facc15' : '#cbd5e1';
+    ctx.lineWidth = isSel ? 2.5 : 1;
+
+    if (o.type === 'lsofa') {
+      ctx.beginPath();
+      const s = o.mirrored ? -1 : 1;
+      ctx.moveTo(-sw/2, -sd/2);
+      ctx.lineTo(sw/2, -sd/2);
+      ctx.lineTo(sw/2, sd/2);
+      ctx.lineTo(s > 0 ? sw*0.08 : -sw*0.08, sd/2);
+      ctx.lineTo(s > 0 ? sw*0.08 : -sw*0.08, -sd*0.05);
+      ctx.lineTo(-sw/2, -sd*0.05);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else {
+      ctx.fillRect(-sw/2, -sd/2, sw, sd);
+      ctx.strokeRect(-sw/2, -sd/2, sw, sd);
+    }
+
+    // 風向箭頭 / 冷氣落風弧線
+    if (o.active && o.power > 0) {
+      let curAngle = 0;
+      if (o.type === 'ac') {
+        curAngle = o.hMode === 'swing'
+          ? Math.sin(state.time * (o.hSpeed || 1) * 1.4) * (o.hRange || 35)
+          : (o.hAngle || 0);
+      }
+      ctx.save();
+      ctx.rotate(curAngle * Math.PI / 180);
+      ctx.strokeStyle = o.type === 'heater' ? '#fb923c' : '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(28 * view.scale, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 標籤
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const label = (CATALOG[o.type]?.name || o.type).replace(/^\d+cm /, '');
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
+  }
+
+  // 3. 牆壁
+  for (let w of state.walls) {
+    const p1 = toScreen(w.x1, w.y1), p2 = toScreen(w.x2, w.y2);
+    const isSel = state.selected && state.selected.kind === 'wall' && state.selected.id === w.id;
+    ctx.strokeStyle = isSel ? '#facc15' : '#e2e8f0';
+    ctx.lineWidth = Math.max(4, 7 * view.scale);
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+  }
+
+  // 4. 正在畫的牆壁預覽
+  if (state.tool === 'wall' && state.wallStart) {
+    const end = getOrthoPoint(state.wallStart, state.mouseWorld);
+    const p1 = toScreen(state.wallStart.x, state.wallStart.y);
+    const p2 = toScreen(end.x, end.y);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    ctx.setLineDash([]);
+    const len = Math.round(Math.hypot(end.x - state.wallStart.x, end.y - state.wallStart.y));
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '12px sans-serif';
+    ctx.fillText(len + ' cm', (p1.x + p2.x)/2 + 8, (p1.y + p2.y)/2 - 8);
+  }
+
+  // 5. 氣流粒子
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    if (state.layer !== 'all' && (p.z < lzMin || p.z > lzMax)) continue;
+    const sp = toScreen(p.x, p.y);
+    const speed = Math.hypot(p.vx, p.vy);
+    const alpha = Math.min(0.9, 0.25 + speed * 0.25);
+    if (p.temp < -0.2) ctx.strokeStyle = `rgba(56,189,248,${alpha})`;
+    else if (p.temp > 0.2) ctx.strokeStyle = `rgba(251,146,60,${alpha})`;
+    else ctx.strokeStyle = `rgba(226,232,240,${alpha * 0.7})`;
+
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(sp.x, sp.y);
+    ctx.lineTo(sp.x - p.vx * 5 * view.scale, sp.y - p.vy * 5 * view.scale);
+    ctx.stroke();
+  }
+}
+
+function getOrthoPoint(start, cur) {
+  const sx = snap(cur.x), sy = snap(cur.y);
+  const dx = Math.abs(sx - start.x), dy = Math.abs(sy - start.y);
+  if (dx > dy * 2) return { x: sx, y: start.y };
+  if (dy > dx * 2) return { x: start.x, y: sy };
+  return { x: sx, y: sy };
+}
+
+// === 滑鼠互動 ===
+canvas.addEventListener('mousedown', e => {
+  if (e.button === 2) { state.wallStart = null; return; }
+  const rect = canvas.getBoundingClientRect();
+  const wPos = toWorld(e.clientX - rect.left, e.clientY - rect.top);
+
+  if (state.tool === 'wall') {
+    const pt = state.wallStart ? getOrthoPoint(state.wallStart, wPos) : { x: snap(wPos.x), y: snap(wPos.y) };
+    if (!state.wallStart) {
+      state.wallStart = pt;
+    } else {
+      if (Math.hypot(pt.x - state.wallStart.x, pt.y - state.wallStart.y) >= 10) {
+        saveHistory();
+        state.walls.push({ id: state.nextId++, x1: state.wallStart.x, y1: state.wallStart.y, x2: pt.x, y2: pt.y });
+      }
+      state.wallStart = pt;
+    }
+    return;
+  }
+
+  if (state.tool === 'add' && state.addType) {
+    saveHistory();
+    const def = CATALOG[state.addType];
+    const obj = { id: state.nextId++, type: state.addType, x: snap(wPos.x), y: snap(wPos.y), angle: 0, mirrored: false, active: true, ...def };
+    state.objects.push(obj);
+    state.selected = { kind: 'obj', id: obj.id };
+    setTool('select');
+    renderProps();
+    return;
+  }
+
+  // 選取物件
+  for (let i = state.objects.length - 1; i >= 0; i--) {
+    const o = state.objects[i];
+    if (isPointInObj(wPos.x, wPos.y, o)) {
+      state.selected = { kind: 'obj', id: o.id };
+      state.dragging = { obj: o, ox: wPos.x - o.x, oy: wPos.y - o.y };
+      renderProps();
+      return;
+    }
+  }
+
+  // 選取牆壁
+  for (let w of state.walls) {
+    if (pointToSegDist(wPos.x, wPos.y, w.x1, w.y1, w.x2, w.y2) < 10) {
+      state.selected = { kind: 'wall', id: w.id };
+      renderProps();
+      return;
+    }
+  }
+
+  state.selected = null;
+  renderProps();
+});
+
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const wPos = toWorld(e.clientX - rect.left, e.clientY - rect.top);
+  state.mouseWorld = wPos;
+  document.getElementById('hud').textContent = `座標: ${Math.round(wPos.x)}, ${Math.round(wPos.y)} cm | 天花板: ${state.ceilingH} cm`;
+
+  if (state.dragging) {
+    state.dragging.obj.x = snap(wPos.x - state.dragging.ox);
+    state.dragging.obj.y = snap(wPos.y - state.dragging.oy);
+  }
+});
+
+window.addEventListener('mouseup', () => { state.dragging = null; });
+canvas.addEventListener('contextmenu', e => { e.preventDefault(); state.wallStart = null; });
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { state.wallStart = null; setTool('select'); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+  if (!state.selected) return;
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    if (document.activeElement.tagName === 'INPUT') return;
+    saveHistory();
+    if (state.selected.kind === 'obj') state.objects = state.objects.filter(o => o.id !== state.selected.id);
+    if (state.selected.kind === 'wall') state.walls = state.walls.filter(w => w.id !== state.selected.id);
+    state.selected = null;
+    renderProps();
+  }
+  if (e.key.toLowerCase() === 'r' && state.selected.kind === 'obj') {
+    const o = state.objects.find(x => x.id === state.selected.id);
+    if (o) { o.angle = (o.angle + 15) % 360; renderProps(); }
+  }
+});
+
+// === 右側屬性面板 ===
+function renderProps() {
+  const box = document.getElementById('prop-content');
+  if (!state.selected) {
+    box.innerHTML = '<div style="color:var(--muted)">請點擊畫布上的物件或牆壁進行調整。</div>';
+    return;
+  }
+  if (state.selected.kind === 'wall') {
+    const w = state.walls.find(x => x.id === state.selected.id);
+    if (!w) return;
+    const len = Math.round(Math.hypot(w.x2 - w.x1, w.y2 - w.y1));
+    box.innerHTML = `
+      <div style="margin-bottom:8px"><b>牆壁</b> (長度: ${len} cm)</div>
+      <button class="btn danger" style="width:100%" onclick="deleteSelected()">刪除此牆壁</button>
+    `;
+    return;
+  }
+
+  const o = state.objects.find(x => x.id === state.selected.id);
+  if (!o) return;
+  const name = CATALOG[o.type]?.name || o.type;
+
+  let html = `
+    <div style="font-size:14px;font-weight:600;margin-bottom:8px;color:var(--accent)">${name}</div>
+    <div class="field">
+      <label>旋轉角度 <span>${o.angle}°</span></label>
+      <input type="range" min="0" max="355" step="5" value="${o.angle}" oninput="updateObj('angle', +this.value)">
+    </div>
+    <div class="row" style="margin-bottom:8px">
+      <div class="field" style="flex:1"><label>寬 (cm)</label><input type="number" value="${o.w}" onchange="updateObj('w', +this.value)"></div>
+      <div class="field" style="flex:1"><label>深 (cm)</label><input type="number" value="${o.d}" onchange="updateObj('d', +this.value)"></div>
+      <div class="field" style="flex:1"><label>高 (cm)</label><input type="number" value="${o.h}" onchange="updateObj('h', +this.value)"></div>
+    </div>
+  `;
+
+  if (o.type === 'ac' || o.type === 'fan' || o.type === 'heater' || o.type === 'window' || o.type === 'balcony') {
+    const maxP = o.type === 'ac' ? 150 : 120;
+    html += `
+      <div class="field">
+        <label>啟用氣流 <input type="checkbox" ${o.active?'checked':''} onchange="updateObj('active', this.checked)"></label>
+      </div>
+      <div class="field">
+        <label>風速強度 <span>${o.power}% (${(o.power * 0.05).toFixed(1)} m/s)</span></label>
+        <input type="range" min="20" max="${maxP}" step="5" value="${o.power}" oninput="updateObj('power', +this.value)">
+      </div>
+    `;
+  }
+
+  if (o.type === 'ac') {
+    html += `
+      <div class="sec-title" style="margin-top:6px">冷氣上下導風</div>
+      <div class="row" style="margin-bottom:6px">
+        <button class="btn ${o.vMode==='fixed'?'active':''}" style="flex:1" onclick="updateObj('vMode','fixed')">固定角度</button>
+        <button class="btn ${o.vMode==='swing'?'active':''}" style="flex:1" onclick="updateObj('vMode','swing')">自動擺動</button>
+      </div>
+      ${o.vMode === 'fixed' ? `
+      <div class="field">
+        <label>下吹角度 <span>${o.vAngle}°</span></label>
+        <input type="range" min="0" max="75" value="${o.vAngle}" oninput="updateObj('vAngle', +this.value)">
+      </div>` : ''}
+      <div class="sec-title" style="margin-top:6px">冷氣左右導風</div>
+      <div class="row" style="margin-bottom:6px">
+        <button class="btn ${o.hMode==='fixed'?'active':''}" style="flex:1" onclick="updateObj('hMode','fixed')">固定偏角</button>
+        <button class="btn ${o.hMode==='swing'?'active':''}" style="flex:1" onclick="updateObj('hMode','swing')">左右搖擺</button>
+      </div>
+      ${o.hMode === 'fixed' ? `
+      <div class="field">
+        <label>水平偏角 <span>${o.hAngle}°</span></label>
+        <input type="range" min="-45" max="45" value="${o.hAngle}" oninput="updateObj('hAngle', +this.value)">
+      </div>` : `
+      <div class="field">
+        <label>搖擺幅度 <span>±${o.hRange}°</span></label>
+        <input type="range" min="10" max="55" value="${o.hRange}" oninput="updateObj('hRange', +this.value)">
+      </div>`}
+    `;
+  }
+
+  if (o.type === 'lsofa') {
+    html += `<button class="btn" style="width:100%;margin-bottom:8px" onclick="updateObj('mirrored', !${o.mirrored})">左右翻轉 L 型</button>`;
+  }
+
+  html += `<button class="btn danger" style="width:100%;margin-top:8px" onclick="deleteSelected()">刪除此物件</button>`;
+  box.innerHTML = html;
+}
+
+function updateObj(key, val) {
+  if (!state.selected || state.selected.kind !== 'obj') return;
+  const o = state.objects.find(x => x.id === state.selected.id);
+  if (o) { o[key] = val; renderProps(); }
+}
+
+function deleteSelected() {
+  if (!state.selected) return;
+  saveHistory();
+  if (state.selected.kind === 'obj') state.objects = state.objects.filter(o => o.id !== state.selected.id);
+  if (state.selected.kind === 'wall') state.walls = state.walls.filter(w => w.id !== state.selected.id);
+  state.selected = null;
+  renderProps();
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify({ ceilingH: state.ceilingH, walls: state.walls, objects: state.objects }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `airflow-plan-${Date.now()}.json`;
+  a.click();
+}
+
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try { loadData(JSON.parse(ev.target.result)); }
+    catch { alert('JSON 格式錯誤'); }
+  };
+  reader.readAsText(file);
+}
+
+// === 啟動 ===
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+loadData(INITIAL_DATA);
+initParticles();
+
+function loop() {
+  stepSimulation();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
