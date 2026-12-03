@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="八卦銅元占卜" />
+  <meta name="theme-color" content="#14110f" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>八卦銅元占卜</title>
+  <style>
+    :root {
+      --bg: #14110f;
+      --card: #1e1915;
+      --card-2: #27201b;
+      --border: #3d3126;
+      --gold: #d4a853;
+      --gold-dim: #9e7b38;
+      --red: #d93829;
+      --red-glow: rgba(217, 56, 41, 0.45);
+      --text: #f3eadb;
+      --muted: #a99b88;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #231c17 0%, var(--bg) 65%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 24px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.28rem;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .title-group p {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .version-badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--gold);
+      background: rgba(212, 168, 83, 0.12);
+      border: 1px solid rgba(212, 168, 83, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Step pills */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .step-pill {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+
+    .step-pill.active {
+      border-color: var(--gold);
+      background: rgba(212, 168, 83, 0.12);
+    }
+
+    .step-pill.done {
+      border-color: rgba(217, 56, 41, 0.6);
+    }
+
+    .step-pill .label {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .step-pill .val {
+      display: block;
+      margin-top: 2px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .step-pill.done .val {
+      color: var(--gold);
+    }
+
+    /* Octagon board */
+    .board-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 320px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+    }
+
+    svg.board {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .coin-node {
+      transition: transform 0.25s ease;
+    }
+
+    .coin-circle {
+      fill: #32271d;
+      stroke: var(--gold-dim);
+      stroke-width: 2;
+      transition: all 0.2s ease;
+    }
+
+    .coin-node.shuffling .coin-circle {
+      stroke: var(--gold);
+      fill: #443424;
+    }
+
+    .coin-node.selected .coin-circle {
+      fill: var(--red);
+      stroke: #ff8a7a;
+      stroke-width: 2.5;
+      filter: drop-shadow(0 0 8px var(--red-glow));
+    }
+
+    .coin-num {
+      fill: var(--gold);
+      font-size: 13px;
+      font-weight: 700;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    .coin-name {
+      fill: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    .coin-node.selected .coin-num,
+    .coin-node.selected .coin-name {
+      fill: #fff;
+    }
+
+    .center-status {
+      text-anchor: middle;
+      fill: var(--gold);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .center-sub {
+      text-anchor: middle;
+      fill: var(--muted);
+      font-size: 11px;
+    }
+
+    /* Buttons */
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      flex: 1;
+      padding: 14px 16px;
+      font-size: 1.02rem;
+      color: #1a120a;
+      background: linear-gradient(135deg, #e7c270 0%, #c8953b 100%);
+      box-shadow: 0 4px 14px rgba(212, 168, 83, 0.28);
+    }
+
+    .btn-secondary {
+      padding: 14px 14px;
+      font-size: 0.92rem;
+      color: var(--text);
+      background: var(--card-2);
+      border: 1px solid var(--border);
+    }
+
+    /* Result card */
+    .result-card {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .result-card.show {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .combo-title {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 0.06em;
+    }
+
+    .meta-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .tag {
+      font-size: 0.78rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .tag.red {
+      border-color: rgba(217, 56, 41, 0.6);
+      color: #ff9a8f;
+      background: rgba(217, 56, 41, 0.15);
+    }
+
+    /* Hexagram 6-line visual */
+    .hexagram-box {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      min-width: 96px;
+    }
+
+    .yao-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 10px;
+    }
+
+    .yao-idx {
+      font-size: 10px;
+      width: 12px;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .yao-bars {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 7px;
+    }
+
+    .yao-solid {
+      width: 100%;
+      height: 100%;
+      background: var(--gold);
+      border-radius: 2px;
+    }
+
+    .yao-broken {
+      width: 43%;
+      height: 100%;
+      background: var(--gold);
+      border-radius: 2px;
+    }
+
+    .yao-row.moving .yao-idx {
+      color: #ff7e70;
+      font-weight: 800;
+    }
+
+    .yao-row.moving .yao-solid,
+    .yao-row.moving .yao-broken {
+      background: var(--red);
+      box-shadow: 0 0 6px var(--red-glow);
+    }
+
+    .section-label {
+      margin: 14px 0 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--gold-dim);
+      letter-spacing: 0.08em;
+    }
+
+    .poem-box {
+      background: #171310;
+      border-left: 3px solid var(--red);
+      border-radius: 0 10px 10px 0;
+      padding: 12px 14px;
+      font-size: 1.12rem;
+      line-height: 1.75;
+      letter-spacing: 0.06em;
+      color: #fff6e6;
+      font-weight: 600;
+    }
+
+    .exp-block {
+      background: var(--card-2);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.93rem;
+      line-height: 1.7;
+      color: #e6dccb;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .exp-item strong {
+      color: var(--gold);
+      display: block;
+      margin-bottom: 2px;
+      font-size: 0.84rem;
+    }
+
+    /* Manual lookup collapsible */
+    details.lookup {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    details.lookup summary {
+      cursor: pointer;
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 600;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .lookup-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    select {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 8px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 6px;
+      opacity: 0.85;
+    }
+
+    .db-status {
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title-group">
+        <h1>八卦銅元占卜</h1>
+        <p>諸葛神數 384 籤離線版</p>
+      </div>
+      <span class="version-badge" id="versionBadge">v1.1</span>
+    </header>
+
+    <section class="card">
+      <div class="steps">
+        <div class="step-pill active" id="pill1">
+          <span class="label">一、上卦</span>
+          <span class="val" id="val1">待抽</span>
+        </div>
+        <div class="step-pill" id="pill2">
+          <span class="label">二、下卦</span>
+          <span class="val" id="val2">待抽</span>
+        </div>
+        <div class="step-pill" id="pill3">
+          <span class="label">三、動爻</span>
+          <span class="val" id="val3">待抽</span>
+        </div>
+      </div>
+
+      <div class="board-wrap">
+        <svg class="board" viewBox="0 0 320 320" id="baguaSvg" aria-label="專屬八卦銅元方位圖"></svg>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="drawBtn">洗牌抽上卦（8 銅元）</button>
+        <button class="btn-secondary" id="resetBtn">重置</button>
+      </div>
+      <div class="db-status" id="dbStatus">正在載入 384 籤資料庫...</div>
+    </section>
+
+    <section class="card result-card" id="resultCard">
+      <div class="result-header">
+        <div>
+          <div class="combo-title" id="resCombo">--</div>
+          <div class="meta-tags">
+            <span class="tag" id="resNum">第 -- 籤</span>
+            <span class="tag" id="resHex">--</span>
+            <span class="tag red" id="resYao">--</span>
+          </div>
+        </div>
+        <div class="hexagram-box" id="hexVisual" aria-label="六爻卦畫"></div>
+      </div>
+
+      <div class="section-label">《諸葛神數》籤詩原文</div>
+      <div class="poem-box" id="resPoem">--</div>
+
+      <div class="section-label">解籤與譯文</div>
+      <div class="exp-block" id="resExp">--</div>
+    </section>
+
+    <details class="lookup">
+      <summary>手動查籤（核對組合用） <span>▾</span></summary>
+      <div class="lookup-grid">
+        <select id="selUpper" aria-label="選擇上卦"></select>
+        <select id="selLower" aria-label="選擇下卦"></select>
+        <select id="selYao" aria-label="選擇動爻"></select>
+      </div>
+      <div class="actions" style="margin-top: 10px;">
+        <button class="btn-secondary" id="lookupBtn" style="width:100%;">查看此卦籤詩</button>
+      </div>
+    </details>
+
+    <footer id="footerVersion">八卦銅元占卜 PWA · v1.1 · 離線支援</footer>
+  </div>
+
+  <script>
+    const APP_VERSION = 'v1.1';
+    document.getElementById('versionBadge').textContent = APP_VERSION;
+    document.getElementById('footerVersion').textContent = `八卦銅元占卜 PWA · ${APP_VERSION} · 離線支援`;
+
+    // 專屬八卦方位（正下起逆時針）
+    // SVG 座標：0°=正右, 90°=正下, 180°=正左, 270°=正上
+    const CUSTOM_POSITIONS = [
+      { id: 1, name: '乾', sym: '☰', angle: 90,  bits: [1, 1, 1] }, // 正下
+      { id: 2, name: '兌', sym: '☱', angle: 45,  bits: [1, 1, 0] }, // 右下
+      { id: 3, name: '離', sym: '☲', angle: 0,   bits: [1, 0, 1] }, // 正右
+      { id: 4, name: '震', sym: '☳', angle: 315, bits: [1, 0, 0] }, // 右上
+      { id: 8, name: '坤', sym: '☷', angle: 270, bits: [0, 0, 0] }, // 正上
+      { id: 7, name: '艮', sym: '☶', angle: 225, bits: [0, 0, 1] }, // 左上
+      { id: 6, name: '坎', sym: '☵', angle: 180, bits: [0, 1, 0] }, // 正左
+      { id: 5, name: '巽', sym: '☴', angle: 135, bits: [0, 1, 1] }  // 左下
+    ];
+
+    const TRIGRAM_BY_ID = Object.fromEntries(CUSTOM_POSITIONS.map(t => [t.id, t]));
+
+    let dbMap = new Map();
+    let step = 1; // 1: 上卦, 2: 下卦, 3: 動爻, 4: 完成
+    let state = { upper: null, lower: null, yao: null };
+    let isShuffling = false;
+
+    // Fisher-Yates 洗牌：回傳紅紙落點（1..count）
+    function fisherYatesDraw(count) {
+      const coins = Array.from({ length: count }, (_, i) => i === 0); // 1 個紅紙 (true)
+      for (let i = coins.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [coins[i], coins[j]] = [coins[j], coins[i]];
+      }
+      return coins.indexOf(true) + 1;
+    }
+
+    // RFC-4180 CSV 解析器
+    function parseCSV(text) {
+      const cleanText = text.replace(/^\uFEFF/, '');
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < cleanText.length; i++) {
+        const c = cleanText[i];
+        const next = cleanText[i + 1];
+        if (inQuotes) {
+          if (c === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (c === '"') {
+            inQuotes = false;
+          } else {
+            field += c;
+          }
+        } else {
+          if (c === '"') {
+            inQuotes = true;
+          } else if (c === ',') {
+            row.push(field);
+            field = '';
+          } else if (c === '\r' && next === '\n') {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = '';
+            i++;
+          } else if (c === '\n') {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += c;
+          }
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    async function loadDatabase() {
+      const statusEl = document.getElementById('dbStatus');
+      try {
+        const res = await fetch(`./bagua.csv?v=${APP_VERSION}`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const text = await res.text();
+        const rows = parseCSV(text);
+        dbMap.clear();
+        for (let i = 1; i < rows.length; i++) {
+          const r = rows[i];
+          if (r.length < 9) continue;
+          const num = parseInt(r[0], 10);
+          if (!Number.isFinite(num)) continue;
+          dbMap.set(num, {
+            num,
+            upper: parseInt(r[1], 10),
+            lower: parseInt(r[2], 10),
+            yao: parseInt(r[3], 10),
+            combo: r[4],
+            hexName: r[5],
+            yaoName: r[6],
+            poem: r[7],
+            exp: r[8]
+          });
+        }
+        statusEl.textContent = `資料庫已就緒：共載入 ${dbMap.size} 籤`;
+      } catch (err) {
+        statusEl.textContent = `資料庫載入失敗（${err.message}），請確認 bagua.csv 位於同目錄`;
+      }
+    }
+
+    // 繪製專屬八角盤（步驟 1 & 2 顯示 8 銅元，步驟 3 顯示 6 動爻銅元）
+    function renderBoard(mode = 'bagua', highlightId = null, shufflingIds = []) {
+      const svg = document.getElementById('baguaSvg');
+      const cx = 160, cy = 160, rOuter = 114, rPoly = 76;
+
+      // 八角形外框
+      const polyPts = [];
+      for (let i = 0; i < 8; i++) {
+        const deg = i * 45 + 22.5;
+        const rad = deg * Math.PI / 180;
+        polyPts.push(`${(cx + rPoly * Math.cos(rad)).toFixed(1)},${(cy + rPoly * Math.sin(rad)).toFixed(1)}`);
+      }
+
+      let html = `
+        <polygon points="${polyPts.join(' ')}" fill="#1a1511" stroke="#6c5328" stroke-width="2" />
+        <circle cx="${cx}" cy="${cy}" r="42" fill="#231c16" stroke="#4c3b20" stroke-width="1.5" />
+      `;
+
+      let centerMain = '誠心默念';
+      let centerSub = mode === 'bagua' ? (step === 1 ? '第一步：取上卦' : step === 2 ? '第二步：取下卦' : '起卦完成') : '第三步：取動爻';
+      if (state.upper && state.lower && state.yao) {
+        centerMain = `${TRIGRAM_BY_ID[state.upper].name}${TRIGRAM_BY_ID[state.lower].name}${state.yao}`;
+        centerSub = `第 ${(state.upper - 1) * 48 + (state.lower - 1) * 6 + state.yao} 籤`;
+      } else if (highlightId !== null && !isShuffling) {
+        centerMain = mode === 'bagua'
+          ? `${highlightId} ${TRIGRAM_BY_ID[highlightId].name}`
+          : `第 ${highlightId} 爻`;
+      }
+
+      html += `
+        <text x="${cx}" y="${cy - 4}" class="center-status">${centerMain}</text>
+        <text x="${cx}" y="${cy + 16}" class="center-sub">${centerSub}</text>
+      `;
+
+      if (mode === 'bagua') {
+        for (const item of CUSTOM_POSITIONS) {
+          const rad = item.angle * Math.PI / 180;
+          const x = cx + rOuter * Math.cos(rad);
+          const y = cy + rOuter * Math.sin(rad);
+          const isSel = highlightId === item.id;
+          const isShuf = shufflingIds.includes(item.id);
+          const cls = `coin-node${isSel ? ' selected' : ''}${isShuf ? ' shuffling' : ''}`;
+          html += `
+            <g class="${cls}" transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})">
+              <circle r="28" class="coin-circle" />
+              <text y="-7" class="coin-num">${item.id}</text>
+              <text y="10" class="coin-name">${item.name}</text>
+            </g>
+          `;
+        }
+      } else {
+        // 6 枚動爻銅元（正下起逆時針 1~6）
+        const yaoAngles = [90, 30, 330, 270, 210, 150];
+        for (let i = 1; i <= 6; i++) {
+          const rad = yaoAngles[i - 1] * Math.PI / 180;
+          const x = cx + rOuter * Math.cos(rad);
+          const y = cy + rOuter * Math.sin(rad);
+          const isSel = highlightId === i;
+          const isShuf = shufflingIds.includes(i);
+          const cls = `coin-node${isSel ? ' selected' : ''}${isShuf ? ' shuffling' : ''}`;
+          html += `
+            <g class="${cls}" transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})">
+              <circle r="28" class="coin-circle" />
+              <text y="-6" class="coin-num">${i}</text>
+              <text y="11" class="coin-name">爻</text>
+            </g>
+          `;
+        }
+      }
+
+      svg.innerHTML = html;
+    }
+
+    function updateStepUI() {
+      const p1 = document.getElementById('pill1');
+      const p2 = document.getElementById('pill2');
+      const p3 = document.getElementById('pill3');
+      const btn = document.getElementById('drawBtn');
+
+      p1.className = 'step-pill' + (step === 1 ? ' active' : '') + (state.upper ? ' done' : '');
+      p2.className = 'step-pill' + (step === 2 ? ' active' : '') + (state.lower ? ' done' : '');
+      p3.className = 'step-pill' + (step === 3 ? ' active' : '') + (state.yao ? ' done' : '');
+
+      document.getElementById('val1').textContent = state.upper ? `${state.upper} ${TRIGRAM_BY_ID[state.upper].name}` : '待抽';
+      document.getElementById('val2').textContent = state.lower ? `${state.lower} ${TRIGRAM_BY_ID[state.lower].name}` : '待抽';
+      document.getElementById('val3').textContent = state.yao ? `第 ${state.yao} 爻` : '待抽';
+
+      if (step === 1) btn.textContent = '洗牌抽上卦（8 銅元）';
+      else if (step === 2) btn.textContent = '洗牌抽下卦（8 銅元）';
+      else if (step === 3) btn.textContent = '洗牌抽動爻（6 銅元）';
+      else btn.textContent = '重新起卦';
+    }
+
+    function renderResult(upper, lower, yao) {
+      const num = (upper - 1) * 48 + (lower - 1) * 6 + yao;
+      const rec = dbMap.get(num);
+      const u = TRIGRAM_BY_ID[upper];
+      const l = TRIGRAM_BY_ID[lower];
+
+      document.getElementById('resCombo').textContent = rec ? rec.combo : `${u.name}${l.name}${yao}`;
+      document.getElementById('resNum').textContent = `諸葛神數 第 ${num} 籤`;
+      document.getElementById('resHex').textContent = rec ? rec.hexName : `${u.name}${l.name}`;
+      document.getElementById('resYao').textContent = rec ? `動爻：${rec.yaoName}（第${yao}爻）` : `動爻：第${yao}爻`;
+
+      // 六爻卦畫（從上爻 6 到初爻 1）
+      const sixBits = [...l.bits, ...u.bits]; // index 0 = 1爻, index 5 = 6爻
+      const hexBox = document.getElementById('hexVisual');
+      let hexHtml = '';
+      for (let pos = 6; pos >= 1; pos--) {
+        const isYang = sixBits[pos - 1] === 1;
+        const isMoving = pos === yao;
+        hexHtml += `
+          <div class="yao-row${isMoving ? ' moving' : ''}">
+            <span class="yao-idx">${pos}</span>
+            <div class="yao-bars">
+              ${isYang ? '<span class="yao-solid"></span>' : '<span class="yao-broken"></span><span class="yao-broken"></span>'}
+            </div>
+          </div>
+        `;
+      }
+      hexBox.innerHTML = hexHtml;
+
+      document.getElementById('resPoem').textContent = rec && rec.poem ? rec.poem : '（查無籤詩資料）';
+
+      const expEl = document.getElementById('resExp');
+      if (rec && rec.exp) {
+        const parts = rec.exp.split('｜');
+        expEl.innerHTML = parts.map(part => {
+          const m = part.match(/^【([^】]+)】(.*)$/);
+          if (m) {
+            return `<div class="exp-item"><strong>${m[1]}</strong><span>${m[2]}</span></div>`;
+          }
+          return `<div class="exp-item"><span>${part}</span></div>`;
+        }).join('');
+      } else {
+        expEl.textContent = '（暫無解說資料）';
+      }
+
+      const card = document.getElementById('resultCard');
+      card.classList.add('show');
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function runShuffleAndDraw() {
+      if (isShuffling) return;
+      if (step === 4) {
+        resetAll();
+        return;
+      }
+
+      isShuffling = true;
+      const btn = document.getElementById('drawBtn');
+      btn.disabled = true;
+
+      const isYaoStep = step === 3;
+      const count = isYaoStep ? 6 : 8;
+      const mode = isYaoStep ? 'yao' : 'bagua';
+      const finalVal = fisherYatesDraw(count);
+
+      let ticks = 0;
+      const maxTicks = 12;
+      const timer = setInterval(() => {
+        ticks++;
+        const randShow = Math.floor(Math.random() * count) + 1;
+        renderBoard(mode, randShow, [randShow]);
+        if (ticks >= maxTicks) {
+          clearInterval(timer);
+          isShuffling = false;
+          btn.disabled = false;
+
+          if (step === 1) {
+            state.upper = finalVal;
+            step = 2;
+            renderBoard('bagua', finalVal);
+          } else if (step === 2) {
+            state.lower = finalVal;
+            step = 3;
+            renderBoard('bagua', finalVal);
+            setTimeout(() => {
+              if (step === 3 && !isShuffling) renderBoard('yao', null);
+            }, 650);
+          } else if (step === 3) {
+            state.yao = finalVal;
+            step = 4;
+            renderBoard('yao', finalVal);
+            renderResult(state.upper, state.lower, state.yao);
+          }
+          updateStepUI();
+        }
+      }, 65);
+    }
+
+    function resetAll() {
+      isShuffling = false;
+      step = 1;
+      state = { upper: null, lower: null, yao: null };
+      document.getElementById('drawBtn').disabled = false;
+      document.getElementById('resultCard').classList.remove('show');
+      updateStepUI();
+      renderBoard('bagua', null);
+    }
+
+    function initLookupSelectors() {
+      const selU = document.getElementById('selUpper');
+      const selL = document.getElementById('selLower');
+      const selY = document.getElementById('selYao');
+
+      for (let i = 1; i <= 8; i++) {
+        const t = TRIGRAM_BY_ID[i];
+        const opt = `<option value="${i}">${i} ${t.name}</option>`;
+        selU.insertAdjacentHTML('beforeend', opt);
+        selL.insertAdjacentHTML('beforeend', opt);
+      }
+      for (let y = 1; y <= 6; y++) {
+        selY.insertAdjacentHTML('beforeend', `<option value="${y}">第 ${y} 爻</option>`);
+      }
+
+      document.getElementById('lookupBtn').addEventListener('click', () => {
+        const u = parseInt(selU.value, 10);
+        const l = parseInt(selL.value, 10);
+        const y = parseInt(selY.value, 10);
+        state = { upper: u, lower: l, yao: y };
+        step = 4;
+        updateStepUI();
+        renderBoard('bagua', u);
+        renderResult(u, l, y);
+      });
+    }
+
+    document.getElementById('drawBtn').addEventListener('click', runShuffleAndDraw);
+    document.getElementById('resetBtn').addEventListener('click', resetAll);
+
+    // 註冊 Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    initLookupSelectors();
+    updateStepUI();
+    renderBoard('bagua', null);
+    loadDatabase();
+  </script>
+</body>
+</html>

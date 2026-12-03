@@ -1,0 +1,10 @@
+{
+  "name": "八卦銅元占卜｜諸葛神數",
+  "short_name": "八卦占卜",
+  "description": "專屬方位八卦銅元占卜與諸葛神數 384 籤離線工具",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#14110f",
+  "theme_color": "#14110f",
+  "orientation": "portrait"
+}
