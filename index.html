@@ -457,7 +457,7 @@
         <h1>八卦銅元占卜</h1>
         <p>諸葛神數 384 籤離線版</p>
       </div>
-      <span class="version-badge" id="versionBadge">v1.1</span>
+      <span class="version-badge" id="versionBadge">v1.2</span>
     </header>
 
     <section class="card">
@@ -519,11 +519,11 @@
       </div>
     </details>
 
-    <footer id="footerVersion">八卦銅元占卜 PWA · v1.1 · 離線支援</footer>
+    <footer id="footerVersion">八卦銅元占卜 PWA · v1.2 · 離線支援</footer>
   </div>
 
   <script>
-    const APP_VERSION = 'v1.1';
+    const APP_VERSION = 'v1.2';
     document.getElementById('versionBadge').textContent = APP_VERSION;
     document.getElementById('footerVersion').textContent = `八卦銅元占卜 PWA · ${APP_VERSION} · 離線支援`;
 
@@ -546,6 +546,7 @@
     let step = 1; // 1: 上卦, 2: 下卦, 3: 動爻, 4: 完成
     let state = { upper: null, lower: null, yao: null };
     let isShuffling = false;
+    let shuffleTimer = null;
 
     // Fisher-Yates 洗牌：回傳紅紙落點（1..count）
     function fisherYatesDraw(count) {
@@ -796,14 +797,23 @@
       const mode = isYaoStep ? 'yao' : 'bagua';
       const finalVal = fisherYatesDraw(count);
 
-      let ticks = 0;
-      const maxTicks = 12;
-      const timer = setInterval(() => {
-        ticks++;
-        const randShow = Math.floor(Math.random() * count) + 1;
-        renderBoard(mode, randShow, [randShow]);
-        if (ticks >= maxTicks) {
-          clearInterval(timer);
+      // 逆時針跑燈順序：八卦為正下起 1乾→2兌→3離→4震→8坤→7艮→6坎→5巽；動爻為 1→2→3→4→5→6
+      const ccwOrder = isYaoStep
+        ? [1, 2, 3, 4, 5, 6]
+        : CUSTOM_POSITIONS.map(p => p.id);
+
+      const targetIdx = ccwOrder.indexOf(finalVal);
+      const laps = 2;
+      const totalSteps = laps * ccwOrder.length + targetIdx;
+      let currentStep = 0;
+
+      function tick() {
+        const currentId = ccwOrder[currentStep % ccwOrder.length];
+        const isLast = currentStep === totalSteps;
+        renderBoard(mode, currentId, isLast ? [] : [currentId]);
+
+        if (isLast) {
+          shuffleTimer = null;
           isShuffling = false;
           btn.disabled = false;
 
@@ -815,7 +825,8 @@
             state.lower = finalVal;
             step = 3;
             renderBoard('bagua', finalVal);
-            setTimeout(() => {
+            shuffleTimer = setTimeout(() => {
+              shuffleTimer = null;
               if (step === 3 && !isShuffling) renderBoard('yao', null);
             }, 650);
           } else if (step === 3) {
@@ -825,11 +836,24 @@
             renderResult(state.upper, state.lower, state.yao);
           }
           updateStepUI();
+          return;
         }
-      }, 65);
+
+        currentStep++;
+        // 由快漸慢的逆時針減速手感（約 55ms 漸緩至 190ms）
+        const progress = currentStep / totalSteps;
+        const delay = Math.round(55 + Math.pow(progress, 2.4) * 140);
+        shuffleTimer = setTimeout(tick, delay);
+      }
+
+      tick();
     }
 
     function resetAll() {
+      if (shuffleTimer) {
+        clearTimeout(shuffleTimer);
+        shuffleTimer = null;
+      }
       isShuffling = false;
       step = 1;
       state = { upper: null, lower: null, yao: null };
