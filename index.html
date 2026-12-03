@@ -457,7 +457,7 @@
         <h1>八卦銅元占卜</h1>
         <p>諸葛神數 384 籤離線版</p>
       </div>
-      <span class="version-badge" id="versionBadge">v1.3</span>
+      <span class="version-badge" id="versionBadge">v1.4</span>
     </header>
 
     <section class="card">
@@ -519,11 +519,11 @@
       </div>
     </details>
 
-    <footer id="footerVersion">八卦銅元占卜 PWA · v1.3 · 離線支援</footer>
+    <footer id="footerVersion">八卦銅元占卜 PWA · v1.4 · 離線支援</footer>
   </div>
 
   <script>
-    const APP_VERSION = 'v1.3';
+    const APP_VERSION = 'v1.4';
     document.getElementById('versionBadge').textContent = APP_VERSION;
     document.getElementById('footerVersion').textContent = `八卦銅元占卜 PWA · ${APP_VERSION} · 離線支援`;
 
@@ -548,11 +548,26 @@
     let isShuffling = false;
     let shuffleTimer = null;
 
-    // Fisher-Yates 洗牌：回傳紅紙落點（1..count）
+    // 密碼學等級無偏差亂數（0 .. max-1），不依賴時間種子
+    function secureRandomInt(max) {
+      if (window.crypto && window.crypto.getRandomValues) {
+        const arr = new Uint32Array(1);
+        const limit = Math.floor(0x100000000 / max) * max;
+        let r;
+        do {
+          window.crypto.getRandomValues(arr);
+          r = arr[0];
+        } while (r >= limit);
+        return r % max;
+      }
+      return Math.floor(Math.random() * max);
+    }
+
+    // Fisher-Yates 洗牌（CSPRNG）：回傳紅紙落點（1..count）
     function fisherYatesDraw(count) {
       const coins = Array.from({ length: count }, (_, i) => i === 0); // 1 個紅紙 (true)
       for (let i = coins.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = secureRandomInt(i + 1);
         [coins[i], coins[j]] = [coins[j], coins[i]];
       }
       return coins.indexOf(true) + 1;
@@ -803,12 +818,14 @@
         : CUSTOM_POSITIONS.map(p => p.id);
 
       const targetIdx = ccwOrder.indexOf(finalVal);
-      const laps = 2;
-      const totalSteps = laps * ccwOrder.length + targetIdx;
+      const startIdx = secureRandomInt(ccwOrder.length);
+      const laps = 2 + secureRandomInt(2); // 隨機轉 2~3 圈
+      const offset = (targetIdx - startIdx + ccwOrder.length) % ccwOrder.length;
+      const totalSteps = laps * ccwOrder.length + offset;
       let currentStep = 0;
 
       function tick() {
-        const currentId = ccwOrder[currentStep % ccwOrder.length];
+        const currentId = ccwOrder[(startIdx + currentStep) % ccwOrder.length];
         const isLast = currentStep === totalSteps;
         renderBoard(mode, currentId, isLast ? [] : [currentId]);
 
