@@ -639,6 +639,165 @@
     .wuxing-row.bad .wuxing-rel { color: #ff9a8f; }
     .wuxing-row.mid .wuxing-rel { color: var(--gold); }
 
+
+    /* Interactive tags & tri-cards */
+    .tag.clickable {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.12s ease, background 0.2s ease;
+    }
+    .tag.clickable:active {
+      transform: scale(0.95);
+    }
+    .tri-card.clickable {
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.12s ease;
+    }
+    .tri-card.clickable:hover,
+    .tri-card.clickable:active {
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+    .tri-tap-hint {
+      font-size: 0.68rem;
+      color: var(--gold-dim);
+      margin-top: 2px;
+    }
+
+    /* Cheat Sheet Styles */
+    .cheat-section {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .wx-cycle-box {
+      background: #171310;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      line-height: 1.65;
+    }
+    .wx-cycle-box strong {
+      color: var(--gold);
+    }
+    .wx-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      background: #171310;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .wx-table th, .wx-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .wx-table th {
+      color: var(--gold);
+      background: var(--card-2);
+      font-weight: 700;
+    }
+    .wx-table tr:last-child td {
+      border-bottom: none;
+    }
+    .trigram-pill-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .trigram-pill-btn {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 4px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .trigram-pill-btn.active {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(212, 168, 83, 0.14);
+    }
+    .leixiang-card {
+      background: #171310;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--gold);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 0.84rem;
+      line-height: 1.65;
+      color: #e6dccb;
+    }
+    .leixiang-card .lx-head {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+    .leixiang-card .lx-row {
+      margin-bottom: 3px;
+    }
+    .leixiang-card .lx-row span {
+      color: var(--muted);
+    }
+
+    /* Modal Overlay */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 999;
+      padding: 16px 12px calc(env(safe-area-inset-bottom) + 16px);
+    }
+    .modal-backdrop.show {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+    .modal-sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: 80vh;
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--gold-dim);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--gold);
+    }
+    .modal-close {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+    }
+
     footer {
       text-align: center;
       font-size: 0.75rem;
@@ -662,7 +821,7 @@
         <h1>八卦銅元占卜</h1>
         <p>諸葛神數 384 籤 · 梅花易數</p>
       </div>
-      <span class="version-badge" id="versionBadge">v1.5</span>
+      <span class="version-badge" id="versionBadge">v1.6</span>
     </header>
 
     <!-- 雙分頁切換 -->
@@ -813,13 +972,55 @@
           </div>
         </details>
       </section>
+      <!-- 五行生剋＆八卦類象小抄 -->
+      <details class="lookup" id="mhCheatSheet">
+        <summary>五行生剋＆八卦類象小抄 <span>▾</span></summary>
+        <div class="cheat-section">
+          <div class="wx-cycle-box">
+            <div><strong>五行相生：</strong>木生火 → 火生土 → 土生金 → 金生水 → 水生木</div>
+            <div><strong>五行相剋：</strong>木剋土 → 土剋水 → 水剋火 → 火剋金 → 金剋木</div>
+            <div style="margin-top:4px; color:var(--muted); font-size:0.78rem;">
+              八卦五行：乾兌（金）・震巽（木）・坎（水）・離（火）・坤艮（土）
+            </div>
+          </div>
+
+          <table class="wx-table">
+            <thead>
+              <tr><th>體用關係</th><th>吉凶</th><th>白話口訣</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong style="color:#8ee0b5;">用生體</strong></td><td>大吉</td><td>外在／對方幫我，事半功倍、易得貴人</td></tr>
+              <tr><td><strong style="color:#8ee0b5;">比和</strong></td><td>吉</td><td>五行相同，氣場和諧、合作順暢</td></tr>
+              <tr><td><strong style="color:var(--gold);">體剋用</strong></td><td>小吉</td><td>自己能掌控，事可成但須主動費力</td></tr>
+              <tr><td><strong style="color:#ff9a8f;">體生用</strong></td><td>小凶</td><td>自己耗損付出，易破財、操心或拖延</td></tr>
+              <tr><td><strong style="color:#ff9a8f;">用剋體</strong></td><td>凶</td><td>外在壓力阻礙大，宜守不宜進</td></tr>
+            </tbody>
+          </table>
+
+          <div class="section-label" style="margin:4px 0 0;">八卦萬物類象速查（點擊查看）</div>
+          <div class="trigram-pill-grid" id="cheatTrigramBtns"></div>
+          <div id="cheatTrigramDetail"></div>
+        </div>
+      </details>
     </div>
 
-    <footer id="footerVersion">八卦銅元占卜 PWA · v1.5 · 離線支援</footer>
+    <footer id="footerVersion">八卦銅元占卜 PWA · v1.6 · 離線支援</footer>
+  </div>
+
+
+  <!-- 八卦類象彈窗 -->
+  <div class="modal-backdrop" id="lxModal" role="dialog" aria-modal="true" aria-labelledby="lxModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title" id="lxModalTitle">八卦萬物類象</div>
+        <button class="modal-close" id="lxModalClose" type="button">關閉</button>
+      </div>
+      <div id="lxModalBody" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
   </div>
 
   <script>
-    const APP_VERSION = 'v1.5';
+    const APP_VERSION = 'v1.6';
     document.getElementById('versionBadge').textContent = APP_VERSION;
     document.getElementById('footerVersion').textContent = `八卦銅元占卜 PWA · ${APP_VERSION} · 離線支援`;
 
@@ -856,6 +1057,113 @@
       '8-1': '地天泰',   '8-2': '地澤臨',   '8-3': '地火明夷', '8-4': '地雷復',
       '8-5': '地風升',   '8-6': '地水師',   '8-7': '地山謙',   '8-8': '坤為地'
     };
+
+
+    // 八卦萬物類象資料
+    const LEIXIANG = {
+      1: {
+        nature: '天、剛健、高大、圓形、尊貴',
+        people: '父親、主管、長輩、老闆、公務員',
+        things: '大機構、公家機關、金屬、珠寶、名車、鐘錶',
+        bodyDir: '頭、肺、骨骼｜方位：西北'
+      },
+      2: {
+        nature: '澤、喜悅、缺口、言語、說服',
+        people: '少女、客服、業務、講師、朋友',
+        things: '溝通、口舌是非、餐飲、娛樂、金屬小物件',
+        bodyDir: '口、牙齒、喉嚨｜方位：正西'
+      },
+      3: {
+        nature: '火、光明、依附、中空、美觀',
+        people: '中女、文職、設計師、名人',
+        things: '文件、合約、證照、手機電腦、螢幕、燈光',
+        bodyDir: '眼睛、心臟、血液｜方位：正南'
+      },
+      4: {
+        nature: '雷、震動、快速、突發、積極',
+        people: '長男、軍警、司機、衝動者',
+        things: '交通工具、電器、馬達、突發消息、大聲響',
+        bodyDir: '足、肝膽、神經｜方位：正東'
+      },
+      5: {
+        nature: '風、柔和、滲透、長條、猶豫',
+        people: '長女、仲介、企劃、自由業',
+        things: '網路訊息、風聲、貿易、細長物、木製品',
+        bodyDir: '股（大腿）、氣管｜方位：東南'
+      },
+      6: {
+        nature: '水、險陷、流動、隱藏、智慧',
+        people: '中男、漂泊者、技術人員、小人',
+        things: '液體、飲料、暗處、低窪、困難波折、秘密',
+        bodyDir: '耳朵、腎臟、泌尿｜方位：正北'
+      },
+      7: {
+        nature: '山、停止、阻隔、穩固、轉折',
+        people: '少男、保全、門房、固執者',
+        things: '建築物、牆壁、桌子、門檻、倉庫、停滯',
+        bodyDir: '手、背部、脾胃｜方位：東北'
+      },
+      8: {
+        nature: '地、包容、柔順、眾人、承載',
+        people: '母親、妻女、群眾、農民、基層',
+        things: '土地、房產、布料、方形物、雜物、大眾市場',
+        bodyDir: '腹部、脾胃、肌肉｜方位：西南'
+      }
+    };
+
+    function buildLeixiangCardHTML(trigramId, roleLabel = '') {
+      const t = TRIGRAM_BY_ID[trigramId];
+      const lx = LEIXIANG[trigramId];
+      if (!t || !lx) return '';
+      const prefix = roleLabel ? `${roleLabel}：` : '';
+      return `
+        <div class="leixiang-card">
+          <div class="lx-head">${prefix}${t.id} ${t.name} ${t.sym}（五行屬${t.wx}）</div>
+          <div class="lx-row"><span>自然與特質：</span>${lx.nature}</div>
+          <div class="lx-row"><span>常見人物：</span>${lx.people}</div>
+          <div class="lx-row"><span>現代事物：</span>${lx.things}</div>
+          <div class="lx-row"><span>身體與方位：</span>${lx.bodyDir}</div>
+        </div>
+      `;
+    }
+
+    function openLeixiangModal(title, items) {
+      document.getElementById('lxModalTitle').textContent = title;
+      document.getElementById('lxModalBody').innerHTML = items
+        .map(it => buildLeixiangCardHTML(it.id, it.role))
+        .join('');
+      document.getElementById('lxModal').classList.add('show');
+    }
+
+    function closeLeixiangModal() {
+      document.getElementById('lxModal').classList.remove('show');
+    }
+
+    document.getElementById('lxModalClose').addEventListener('click', closeLeixiangModal);
+    document.getElementById('lxModal').addEventListener('click', (e) => {
+      if (e.target.id === 'lxModal') closeLeixiangModal();
+    });
+
+    function initCheatSheet() {
+      const btnBox = document.getElementById('cheatTrigramBtns');
+      const detailBox = document.getElementById('cheatTrigramDetail');
+      let activeId = 1;
+
+      function renderCheat() {
+        btnBox.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(id => {
+          const t = TRIGRAM_BY_ID[id];
+          return `<button type="button" class="trigram-pill-btn${id === activeId ? ' active' : ''}" data-tid="${id}">${t.id}${t.name}·${t.wx}</button>`;
+        }).join('');
+        detailBox.innerHTML = buildLeixiangCardHTML(activeId);
+        btnBox.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeId = parseInt(btn.dataset.tid, 10);
+            renderCheat();
+          });
+        });
+      }
+      renderCheat();
+    }
 
     const BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 
@@ -1362,25 +1670,44 @@
       document.getElementById('mhMetaTags').innerHTML = `
         <span class="tag">${sourceDesc}</span>
         <span class="tag red">第 ${yao} 爻動</span>
-        <span class="tag gold">體卦：${tiTrigram.name}（${tiTrigram.wx}）</span>
-        <span class="tag">用卦：${yongBen.name}（${yongBen.wx}）</span>
+        <button type="button" class="tag gold clickable" id="btnShowTi">體卦：${tiTrigram.name}（${tiTrigram.wx}）ⓘ</button>
+        <button type="button" class="tag clickable" id="btnShowYong">用卦：${yongBen.name}（${yongBen.wx}）ⓘ</button>
       `;
 
-      // 三卦卡片
+      document.getElementById('btnShowTi').addEventListener('click', () => {
+        openLeixiangModal(`體卦類象（代表自己）`, [{ id: tiTrigram.id, role: '體卦' }]);
+      });
+      document.getElementById('btnShowYong').addEventListener('click', () => {
+        openLeixiangModal(`用卦類象（代表所問之事）`, [{ id: yongBen.id, role: '本卦用卦' }, { id: yongBian.id, role: '變卦用卦' }]);
+      });
+
+      // 三卦卡片（可點擊展開上下卦類象）
       const triData = [
-        { stage: '本卦（現況）', name: benName, sub: `上${uT.name}(${uT.wx}) 下${lT.name}(${lT.wx})`, bits: benBits, mv: yao },
-        { stage: '互卦（過程）', name: huName, sub: `上${huUpperT.name}(${huUpperT.wx}) 下${huLowerT.name}(${huLowerT.wx})`, bits: huBits, mv: 0 },
-        { stage: '變卦（結果）', name: bianName, sub: `上${bianUpperT.name}(${bianUpperT.wx}) 下${bianLowerT.name}(${bianLowerT.wx})`, bits: bianBits, mv: 0 }
+        { stage: '本卦（現況）', name: benName, sub: `上${uT.name}(${uT.wx}) 下${lT.name}(${lT.wx})`, bits: benBits, mv: yao, upId: uT.id, loId: lT.id },
+        { stage: '互卦（過程）', name: huName, sub: `上${huUpperT.name}(${huUpperT.wx}) 下${huLowerT.name}(${huLowerT.wx})`, bits: huBits, mv: 0, upId: huUpperT.id, loId: huLowerT.id },
+        { stage: '變卦（結果）', name: bianName, sub: `上${bianUpperT.name}(${bianUpperT.wx}) 下${bianLowerT.name}(${bianLowerT.wx})`, bits: bianBits, mv: 0, upId: bianUpperT.id, loId: bianLowerT.id }
       ];
 
-      document.getElementById('mhTriGrid').innerHTML = triData.map(g => `
-        <div class="tri-card">
+      const triGrid = document.getElementById('mhTriGrid');
+      triGrid.innerHTML = triData.map((g, idx) => `
+        <div class="tri-card clickable" data-tri-idx="${idx}" role="button" tabindex="0">
           <div class="tri-stage">${g.stage}</div>
           <div class="hexagram-box">${buildHexagramHTML(g.bits, g.mv)}</div>
           <div class="tri-name">${g.name}</div>
           <div class="tri-sub">${g.sub}</div>
+          <div class="tri-tap-hint">點看類象</div>
         </div>
       `).join('');
+
+      triGrid.querySelectorAll('.tri-card').forEach(cardEl => {
+        cardEl.addEventListener('click', () => {
+          const g = triData[parseInt(cardEl.dataset.triIdx, 10)];
+          openLeixiangModal(`${g.stage}・${g.name}`, [
+            { id: g.upId, role: '上卦' },
+            { id: g.loId, role: '下卦' }
+          ]);
+        });
+      });
 
       // 體用五行分析
       const rBen = evalWuXing(tiTrigram.wx, yongBen.wx);
@@ -1537,6 +1864,7 @@
     }
 
     initLookupSelectors();
+    initCheatSheet();
     updateStepUI();
     renderBoard('bagua', null);
     updateLunarClock();

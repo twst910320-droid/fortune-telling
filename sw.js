@@ -1,10 +1,10 @@
-const CACHE_NAME = 'bagua-cache-v1.5';
+const CACHE_NAME = 'bagua-cache-v1.6';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './bagua.csv',
-  './bagua.csv?v=v1.5'
+  './bagua.csv?v=v1.6'
 ];
 
 self.addEventListener('install', (event) => {
