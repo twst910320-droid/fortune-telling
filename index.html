@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="八卦銅元占卜" />
   <meta name="theme-color" content="#14110f" />
   <link rel="manifest" href="./manifest.json" />
-  <title>八卦銅元占卜</title>
+  <title>八卦銅元占卜｜梅花易數</title>
   <style>
     :root {
       --bg: #14110f;
@@ -19,6 +19,8 @@
       --gold-dim: #9e7b38;
       --red: #d93829;
       --red-glow: rgba(217, 56, 41, 0.45);
+      --green: #4caf7d;
+      --blue: #5ea3d9;
       --text: #f3eadb;
       --muted: #a99b88;
     }
@@ -34,7 +36,7 @@
       background: radial-gradient(circle at top, #231c17 0%, var(--bg) 65%);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-      padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 24px);
+      padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 28px);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -57,7 +59,7 @@
 
     .title-group h1 {
       margin: 0;
-      font-size: 1.28rem;
+      font-size: 1.25rem;
       letter-spacing: 0.08em;
       color: var(--gold);
       font-weight: 700;
@@ -65,7 +67,7 @@
 
     .title-group p {
       margin: 2px 0 0;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--muted);
     }
 
@@ -78,6 +80,43 @@
       padding: 4px 10px;
       border-radius: 999px;
       letter-spacing: 0.04em;
+    }
+
+    /* Main Mode Tabs */
+    .main-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 5px;
+    }
+
+    .main-tab {
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 8px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      border-radius: 10px;
+      transition: all 0.2s ease;
+    }
+
+    .main-tab.active {
+      background: linear-gradient(135deg, rgba(212, 168, 83, 0.25), rgba(212, 168, 83, 0.12));
+      color: var(--gold);
+      border: 1px solid rgba(212, 168, 83, 0.45);
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tab-panel.active {
+      display: flex;
     }
 
     .card {
@@ -299,6 +338,18 @@
       background: rgba(217, 56, 41, 0.15);
     }
 
+    .tag.green {
+      border-color: rgba(76, 175, 125, 0.6);
+      color: #8ee0b5;
+      background: rgba(76, 175, 125, 0.15);
+    }
+
+    .tag.gold {
+      border-color: rgba(212, 168, 83, 0.6);
+      color: var(--gold);
+      background: rgba(212, 168, 83, 0.15);
+    }
+
     /* Hexagram 6-line visual */
     .hexagram-box {
       display: flex;
@@ -371,7 +422,7 @@
       border-left: 3px solid var(--red);
       border-radius: 0 10px 10px 0;
       padding: 12px 14px;
-      font-size: 1.12rem;
+      font-size: 1.1rem;
       line-height: 1.75;
       letter-spacing: 0.06em;
       color: #fff6e6;
@@ -397,7 +448,7 @@
       font-size: 0.84rem;
     }
 
-    /* Manual lookup collapsible */
+    /* Collapsible */
     details.lookup {
       background: var(--card);
       border: 1px solid var(--border);
@@ -423,16 +474,170 @@
       margin-top: 12px;
     }
 
-    select {
+    select, input[type="number"] {
       width: 100%;
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 8px;
-      font-size: 0.9rem;
+      border-radius: 10px;
+      padding: 10px 10px;
+      font-size: 0.95rem;
       font-family: inherit;
     }
+
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+
+    /* Meihua specific */
+    .sub-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .sub-tab {
+      padding: 9px 10px;
+      font-size: 0.88rem;
+      background: var(--card-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .sub-tab.active {
+      color: var(--gold);
+      border-color: var(--gold);
+      background: rgba(212, 168, 83, 0.12);
+    }
+
+    .mh-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .mh-time-now {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .mh-lunar-info {
+      font-size: 0.84rem;
+      color: var(--gold);
+      line-height: 1.5;
+    }
+
+    .mh-num-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .mh-num-field label {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .mh-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.55;
+      margin-top: 10px;
+    }
+
+    .mh-checkbox {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .mh-checkbox input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--gold);
+    }
+
+    /* 3 Hexagrams row */
+    .tri-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .tri-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tri-stage {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .tri-name {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .tri-sub {
+      font-size: 0.74rem;
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .tri-card .hexagram-box {
+      min-width: 74px;
+      padding: 6px 8px;
+      background: #171310;
+    }
+
+    .wuxing-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      background: #171310;
+      border-radius: 8px;
+      border-left: 3px solid var(--gold-dim);
+      font-size: 0.86rem;
+    }
+
+    .wuxing-row.good { border-left-color: var(--green); }
+    .wuxing-row.bad { border-left-color: var(--red); }
+    .wuxing-row.mid { border-left-color: var(--gold); }
+
+    .wuxing-rel {
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .wuxing-row.good .wuxing-rel { color: #8ee0b5; }
+    .wuxing-row.bad .wuxing-rel { color: #ff9a8f; }
+    .wuxing-row.mid .wuxing-rel { color: var(--gold); }
 
     footer {
       text-align: center;
@@ -455,100 +660,230 @@
     <header>
       <div class="title-group">
         <h1>八卦銅元占卜</h1>
-        <p>諸葛神數 384 籤離線版</p>
+        <p>諸葛神數 384 籤 · 梅花易數</p>
       </div>
-      <span class="version-badge" id="versionBadge">v1.4</span>
+      <span class="version-badge" id="versionBadge">v1.5</span>
     </header>
 
-    <section class="card">
-      <div class="steps">
-        <div class="step-pill active" id="pill1">
-          <span class="label">一、上卦</span>
-          <span class="val" id="val1">待抽</span>
-        </div>
-        <div class="step-pill" id="pill2">
-          <span class="label">二、下卦</span>
-          <span class="val" id="val2">待抽</span>
-        </div>
-        <div class="step-pill" id="pill3">
-          <span class="label">三、動爻</span>
-          <span class="val" id="val3">待抽</span>
-        </div>
-      </div>
+    <!-- 雙分頁切換 -->
+    <nav class="main-tabs" aria-label="占卜模式切換">
+      <button class="main-tab active" id="tabBtnCoin" type="button">銅元・諸葛神數</button>
+      <button class="main-tab" id="tabBtnMeihua" type="button">梅花易數</button>
+    </nav>
 
-      <div class="board-wrap">
-        <svg class="board" viewBox="0 0 320 320" id="baguaSvg" aria-label="專屬八卦銅元方位圖"></svg>
-      </div>
-
-      <div class="actions">
-        <button class="btn-primary" id="drawBtn">洗牌抽上卦（8 銅元）</button>
-        <button class="btn-secondary" id="resetBtn">重置</button>
-      </div>
-      <div class="db-status" id="dbStatus">正在載入 384 籤資料庫...</div>
-    </section>
-
-    <section class="card result-card" id="resultCard">
-      <div class="result-header">
-        <div>
-          <div class="combo-title" id="resCombo">--</div>
-          <div class="meta-tags">
-            <span class="tag" id="resNum">第 -- 籤</span>
-            <span class="tag" id="resHex">--</span>
-            <span class="tag red" id="resYao">--</span>
+    <!-- 分頁一：銅元・諸葛神數 -->
+    <div class="tab-panel active" id="panelCoin">
+      <section class="card">
+        <div class="steps">
+          <div class="step-pill active" id="pill1">
+            <span class="label">一、上卦</span>
+            <span class="val" id="val1">待抽</span>
+          </div>
+          <div class="step-pill" id="pill2">
+            <span class="label">二、下卦</span>
+            <span class="val" id="val2">待抽</span>
+          </div>
+          <div class="step-pill" id="pill3">
+            <span class="label">三、動爻</span>
+            <span class="val" id="val3">待抽</span>
           </div>
         </div>
-        <div class="hexagram-box" id="hexVisual" aria-label="六爻卦畫"></div>
-      </div>
 
-      <div class="section-label">《諸葛神數》籤詩原文</div>
-      <div class="poem-box" id="resPoem">--</div>
+        <div class="board-wrap">
+          <svg class="board" viewBox="0 0 320 320" id="baguaSvg" aria-label="專屬八卦銅元方位圖"></svg>
+        </div>
 
-      <div class="section-label">解籤與譯文</div>
-      <div class="exp-block" id="resExp">--</div>
-    </section>
+        <div class="actions">
+          <button class="btn-primary" id="drawBtn" type="button">洗牌抽上卦（8 銅元）</button>
+          <button class="btn-secondary" id="resetBtn" type="button">重置</button>
+        </div>
+        <div class="db-status" id="dbStatus">正在載入 384 籤資料庫...</div>
+      </section>
 
-    <details class="lookup">
-      <summary>手動查籤（核對組合用） <span>▾</span></summary>
-      <div class="lookup-grid">
-        <select id="selUpper" aria-label="選擇上卦"></select>
-        <select id="selLower" aria-label="選擇下卦"></select>
-        <select id="selYao" aria-label="選擇動爻"></select>
-      </div>
-      <div class="actions" style="margin-top: 10px;">
-        <button class="btn-secondary" id="lookupBtn" style="width:100%;">查看此卦籤詩</button>
-      </div>
-    </details>
+      <section class="card result-card" id="resultCard">
+        <div class="result-header">
+          <div>
+            <div class="combo-title" id="resCombo">--</div>
+            <div class="meta-tags">
+              <span class="tag" id="resNum">第 -- 籤</span>
+              <span class="tag" id="resHex">--</span>
+              <span class="tag red" id="resYao">--</span>
+            </div>
+          </div>
+          <div class="hexagram-box" id="hexVisual" aria-label="六爻卦畫"></div>
+        </div>
 
-    <footer id="footerVersion">八卦銅元占卜 PWA · v1.4 · 離線支援</footer>
+        <div class="section-label">《諸葛神數》籤詩原文</div>
+        <div class="poem-box" id="resPoem">--</div>
+
+        <div class="section-label">解籤與譯文</div>
+        <div class="exp-block" id="resExp">--</div>
+      </section>
+
+      <details class="lookup">
+        <summary>手動查籤（核對組合用） <span>▾</span></summary>
+        <div class="lookup-grid">
+          <select id="selUpper" aria-label="選擇上卦"></select>
+          <select id="selLower" aria-label="選擇下卦"></select>
+          <select id="selYao" aria-label="選擇動爻"></select>
+        </div>
+        <div class="actions" style="margin-top: 10px;">
+          <button class="btn-secondary" id="lookupBtn" type="button" style="width:100%;">查看此卦籤詩</button>
+        </div>
+      </details>
+    </div>
+
+    <!-- 分頁二：梅花易數 -->
+    <div class="tab-panel" id="panelMeihua">
+      <section class="card">
+        <div class="sub-tabs">
+          <button class="sub-tab active" id="mhModeTime" type="button">時間起卦（心動即占）</button>
+          <button class="sub-tab" id="mhModeNum" type="button">報數起卦（1～3 數）</button>
+        </div>
+
+        <!-- 時間起卦區 -->
+        <div id="mhTimePanel">
+          <div class="mh-box">
+            <div class="mh-time-now" id="mhClockNow">--</div>
+            <div class="mh-lunar-info" id="mhLunarNow">正在換算農曆干支...</div>
+          </div>
+          <div class="mh-hint">
+            古法公式：(年支 + 農曆月 + 農曆日) ÷ 8 取上卦；再加時支 ÷ 8 取下卦、÷ 6 取動爻。
+          </div>
+          <div class="actions">
+            <button class="btn-primary" id="mhCastTimeBtn" type="button">以當下時間起卦</button>
+          </div>
+        </div>
+
+        <!-- 報數起卦區 -->
+        <div id="mhNumPanel" style="display:none;">
+          <div class="mh-box">
+            <div class="mh-num-grid">
+              <div class="mh-num-field">
+                <label for="mhNum1">數字一（必填）</label>
+                <input type="number" id="mhNum1" inputmode="numeric" placeholder="例：385" min="1" />
+              </div>
+              <div class="mh-num-field">
+                <label for="mhNum2">數字二（選填）</label>
+                <input type="number" id="mhNum2" inputmode="numeric" placeholder="選填" min="1" />
+              </div>
+              <div class="mh-num-field">
+                <label for="mhNum3">數字三（選填）</label>
+                <input type="number" id="mhNum3" inputmode="numeric" placeholder="動爻用" min="1" />
+              </div>
+            </div>
+            <label class="mh-checkbox">
+              <input type="checkbox" id="mhAddHour" checked />
+              <span>報 2 數時，動爻加入當下時辰數（古法）</span>
+            </label>
+          </div>
+          <div class="mh-hint">
+            • <strong>只填 1 數</strong>：多位數自動拆前後段（如 385 → 3 與 85），個位數則配當下時辰。<br />
+            • <strong>填 2 數</strong>：數一為上卦、數二為下卦，兩數相加（可選加時辰）取動爻。<br />
+            • <strong>填 3 數</strong>：數一為上卦、數二為下卦、數三直接取動爻。
+          </div>
+          <div class="actions">
+            <button class="btn-primary" id="mhCastNumBtn" type="button">以報數起卦</button>
+            <button class="btn-secondary" id="mhClearNumBtn" type="button">清空</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 梅花易數解盤結果 -->
+      <section class="card result-card" id="mhResultCard">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+          <div>
+            <div class="combo-title" id="mhMainTitle" style="font-size:1.4rem;">--</div>
+            <div class="meta-tags" id="mhMetaTags"></div>
+          </div>
+        </div>
+
+        <div class="section-label">三卦演變（本卦現況 → 互卦過程 → 變卦結果）</div>
+        <div class="tri-grid" id="mhTriGrid"></div>
+
+        <div class="section-label">體用五行生剋斷語</div>
+        <div class="exp-block" id="mhWuxingAnalysis"></div>
+
+        <details class="lookup" style="margin-top:14px; background:var(--card-2);">
+          <summary>對照《諸葛神數》此卦籤詩（選看） <span>▾</span></summary>
+          <div style="margin-top:10px;">
+            <div class="tag" id="mhZhugeNum" style="display:inline-block; margin-bottom:8px;">第 -- 籤</div>
+            <div class="poem-box" id="mhZhugePoem" style="font-size:1rem;">--</div>
+            <div class="exp-block" id="mhZhugeExp" style="margin-top:8px; background:#171310;">--</div>
+          </div>
+        </details>
+      </section>
+    </div>
+
+    <footer id="footerVersion">八卦銅元占卜 PWA · v1.5 · 離線支援</footer>
   </div>
 
   <script>
-    const APP_VERSION = 'v1.4';
+    const APP_VERSION = 'v1.5';
     document.getElementById('versionBadge').textContent = APP_VERSION;
     document.getElementById('footerVersion').textContent = `八卦銅元占卜 PWA · ${APP_VERSION} · 離線支援`;
 
-    // 專屬八卦方位（正下起逆時針）
-    // SVG 座標：0°=正右, 90°=正下, 180°=正左, 270°=正上
+    // 專屬八卦方位（正下起逆時針）+ 五行屬性
     const CUSTOM_POSITIONS = [
-      { id: 1, name: '乾', sym: '☰', angle: 90,  bits: [1, 1, 1] }, // 正下
-      { id: 2, name: '兌', sym: '☱', angle: 45,  bits: [1, 1, 0] }, // 右下
-      { id: 3, name: '離', sym: '☲', angle: 0,   bits: [1, 0, 1] }, // 正右
-      { id: 4, name: '震', sym: '☳', angle: 315, bits: [1, 0, 0] }, // 右上
-      { id: 8, name: '坤', sym: '☷', angle: 270, bits: [0, 0, 0] }, // 正上
-      { id: 7, name: '艮', sym: '☶', angle: 225, bits: [0, 0, 1] }, // 左上
-      { id: 6, name: '坎', sym: '☵', angle: 180, bits: [0, 1, 0] }, // 正左
-      { id: 5, name: '巽', sym: '☴', angle: 135, bits: [0, 1, 1] }  // 左下
+      { id: 1, name: '乾', sym: '☰', wx: '金', angle: 90,  bits: [1, 1, 1] }, // 正下
+      { id: 2, name: '兌', sym: '☱', wx: '金', angle: 45,  bits: [1, 1, 0] }, // 右下
+      { id: 3, name: '離', sym: '☲', wx: '火', angle: 0,   bits: [1, 0, 1] }, // 正右
+      { id: 4, name: '震', sym: '☳', wx: '木', angle: 315, bits: [1, 0, 0] }, // 右上
+      { id: 8, name: '坤', sym: '☷', wx: '土', angle: 270, bits: [0, 0, 0] }, // 正上
+      { id: 7, name: '艮', sym: '☶', wx: '土', angle: 225, bits: [0, 0, 1] }, // 左上
+      { id: 6, name: '坎', sym: '☵', wx: '水', angle: 180, bits: [0, 1, 0] }, // 正左
+      { id: 5, name: '巽', sym: '☴', wx: '木', angle: 135, bits: [0, 1, 1] }  // 左下
     ];
 
     const TRIGRAM_BY_ID = Object.fromEntries(CUSTOM_POSITIONS.map(t => [t.id, t]));
+    const TRIGRAM_BY_BITS = Object.fromEntries(CUSTOM_POSITIONS.map(t => [t.bits.join(''), t]));
+
+    const HEXAGRAM_NAMES = {
+      '1-1': '乾為天',   '1-2': '天澤履',   '1-3': '天火同人', '1-4': '天雷無妄',
+      '1-5': '天風姤',   '1-6': '天水訟',   '1-7': '天山遯',   '1-8': '天地否',
+      '2-1': '澤天夬',   '2-2': '兌為澤',   '2-3': '澤火革',   '2-4': '澤雷隨',
+      '2-5': '澤風大過', '2-6': '澤水困',   '2-7': '澤山咸',   '2-8': '澤地萃',
+      '3-1': '火天大有', '3-2': '火澤睽',   '3-3': '離為火',   '3-4': '火雷噬嗑',
+      '3-5': '火風鼎',   '3-6': '火水未濟', '3-7': '火山旅',   '3-8': '火地晉',
+      '4-1': '雷天大壯', '4-2': '雷澤歸妹', '4-3': '雷火豐',   '4-4': '震為雷',
+      '4-5': '雷風恆',   '4-6': '雷水解',   '4-7': '雷山小過', '4-8': '雷地豫',
+      '5-1': '風天小畜', '5-2': '風澤中孚', '5-3': '風火家人', '5-4': '風雷益',
+      '5-5': '巽為風',   '5-6': '風水渙',   '5-7': '風山漸',   '5-8': '風地觀',
+      '6-1': '水天需',   '6-2': '水澤節',   '6-3': '水火既濟', '6-4': '水雷屯',
+      '6-5': '水風井',   '6-6': '坎為水',   '6-7': '水山蹇',   '6-8': '水地比',
+      '7-1': '山天大畜', '7-2': '山澤損',   '7-3': '山火賁',   '7-4': '山雷頤',
+      '7-5': '山風蠱',   '7-6': '山水蒙',   '7-7': '艮為山',   '7-8': '山地剝',
+      '8-1': '地天泰',   '8-2': '地澤臨',   '8-3': '地火明夷', '8-4': '地雷復',
+      '8-5': '地風升',   '8-6': '地水師',   '8-7': '地山謙',   '8-8': '坤為地'
+    };
+
+    const BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 
     let dbMap = new Map();
-    let step = 1; // 1: 上卦, 2: 下卦, 3: 動爻, 4: 完成
+    let step = 1;
     let state = { upper: null, lower: null, yao: null };
     let isShuffling = false;
     let shuffleTimer = null;
 
-    // 密碼學等級無偏差亂數（0 .. max-1），不依賴時間種子
+    // 主分頁切換
+    const tabBtnCoin = document.getElementById('tabBtnCoin');
+    const tabBtnMeihua = document.getElementById('tabBtnMeihua');
+    const panelCoin = document.getElementById('panelCoin');
+    const panelMeihua = document.getElementById('panelMeihua');
+
+    function switchMainTab(target) {
+      const isCoin = target === 'coin';
+      tabBtnCoin.classList.toggle('active', isCoin);
+      tabBtnMeihua.classList.toggle('active', !isCoin);
+      panelCoin.classList.toggle('active', isCoin);
+      panelMeihua.classList.toggle('active', !isCoin);
+      if (!isCoin) updateLunarClock();
+    }
+
+    tabBtnCoin.addEventListener('click', () => switchMainTab('coin'));
+    tabBtnMeihua.addEventListener('click', () => switchMainTab('meihua'));
+
+    // 密碼學等級無偏差亂數（0 .. max-1）
     function secureRandomInt(max) {
       if (window.crypto && window.crypto.getRandomValues) {
         const arr = new Uint32Array(1);
@@ -563,9 +898,8 @@
       return Math.floor(Math.random() * max);
     }
 
-    // Fisher-Yates 洗牌（CSPRNG）：回傳紅紙落點（1..count）
     function fisherYatesDraw(count) {
-      const coins = Array.from({ length: count }, (_, i) => i === 0); // 1 個紅紙 (true)
+      const coins = Array.from({ length: count }, (_, i) => i === 0);
       for (let i = coins.length - 1; i > 0; i--) {
         const j = secureRandomInt(i + 1);
         [coins[i], coins[j]] = [coins[j], coins[i]];
@@ -573,7 +907,6 @@
       return coins.indexOf(true) + 1;
     }
 
-    // RFC-4180 CSV 解析器
     function parseCSV(text) {
       const cleanText = text.replace(/^\uFEFF/, '');
       const rows = [];
@@ -653,12 +986,38 @@
       }
     }
 
-    // 繪製專屬八角盤（步驟 1 & 2 顯示 8 銅元，步驟 3 顯示 6 動爻銅元）
+    function buildHexagramHTML(sixBits, movingYao = 0) {
+      let html = '';
+      for (let pos = 6; pos >= 1; pos--) {
+        const isYang = sixBits[pos - 1] === 1;
+        const isMoving = pos === movingYao;
+        html += `
+          <div class="yao-row${isMoving ? ' moving' : ''}">
+            <span class="yao-idx">${pos}</span>
+            <div class="yao-bars">
+              ${isYang ? '<span class="yao-solid"></span>' : '<span class="yao-broken"></span><span class="yao-broken"></span>'}
+            </div>
+          </div>
+        `;
+      }
+      return html;
+    }
+
+    function formatExplanationHTML(expText) {
+      if (!expText) return '（暫無解說資料）';
+      const parts = expText.split('｜');
+      return parts.map(part => {
+        const m = part.match(/^【([^】]+)】(.*)$/);
+        if (m) return `<div class="exp-item"><strong>${m[1]}</strong><span>${m[2]}</span></div>`;
+        return `<div class="exp-item"><span>${part}</span></div>`;
+      }).join('');
+    }
+
+    // ================= 銅元・諸葛神數邏輯 =================
     function renderBoard(mode = 'bagua', highlightId = null, shufflingIds = []) {
       const svg = document.getElementById('baguaSvg');
       const cx = 160, cy = 160, rOuter = 114, rPoly = 76;
 
-      // 八角形外框
       const polyPts = [];
       for (let i = 0; i < 8; i++) {
         const deg = i * 45 + 22.5;
@@ -704,7 +1063,6 @@
           `;
         }
       } else {
-        // 6 枚動爻銅元（正下起逆時針 1~6）
         const yaoAngles = [90, 30, 330, 270, 210, 150];
         for (let i = 1; i <= 6; i++) {
           const rad = yaoAngles[i - 1] * Math.PI / 180;
@@ -754,42 +1112,13 @@
 
       document.getElementById('resCombo').textContent = rec ? rec.combo : `${u.name}${l.name}${yao}`;
       document.getElementById('resNum').textContent = `諸葛神數 第 ${num} 籤`;
-      document.getElementById('resHex').textContent = rec ? rec.hexName : `${u.name}${l.name}`;
+      document.getElementById('resHex').textContent = rec ? rec.hexName : HEXAGRAM_NAMES[`${upper}-${lower}`];
       document.getElementById('resYao').textContent = rec ? `動爻：${rec.yaoName}（第${yao}爻）` : `動爻：第${yao}爻`;
 
-      // 六爻卦畫（從上爻 6 到初爻 1）
-      const sixBits = [...l.bits, ...u.bits]; // index 0 = 1爻, index 5 = 6爻
-      const hexBox = document.getElementById('hexVisual');
-      let hexHtml = '';
-      for (let pos = 6; pos >= 1; pos--) {
-        const isYang = sixBits[pos - 1] === 1;
-        const isMoving = pos === yao;
-        hexHtml += `
-          <div class="yao-row${isMoving ? ' moving' : ''}">
-            <span class="yao-idx">${pos}</span>
-            <div class="yao-bars">
-              ${isYang ? '<span class="yao-solid"></span>' : '<span class="yao-broken"></span><span class="yao-broken"></span>'}
-            </div>
-          </div>
-        `;
-      }
-      hexBox.innerHTML = hexHtml;
-
+      const sixBits = [...l.bits, ...u.bits];
+      document.getElementById('hexVisual').innerHTML = buildHexagramHTML(sixBits, yao);
       document.getElementById('resPoem').textContent = rec && rec.poem ? rec.poem : '（查無籤詩資料）';
-
-      const expEl = document.getElementById('resExp');
-      if (rec && rec.exp) {
-        const parts = rec.exp.split('｜');
-        expEl.innerHTML = parts.map(part => {
-          const m = part.match(/^【([^】]+)】(.*)$/);
-          if (m) {
-            return `<div class="exp-item"><strong>${m[1]}</strong><span>${m[2]}</span></div>`;
-          }
-          return `<div class="exp-item"><span>${part}</span></div>`;
-        }).join('');
-      } else {
-        expEl.textContent = '（暫無解說資料）';
-      }
+      document.getElementById('resExp').innerHTML = formatExplanationHTML(rec ? rec.exp : '');
 
       const card = document.getElementById('resultCard');
       card.classList.add('show');
@@ -812,14 +1141,13 @@
       const mode = isYaoStep ? 'yao' : 'bagua';
       const finalVal = fisherYatesDraw(count);
 
-      // 逆時針跑燈順序：八卦為正下起 1乾→2兌→3離→4震→8坤→7艮→6坎→5巽；動爻為 1→2→3→4→5→6
       const ccwOrder = isYaoStep
         ? [1, 2, 3, 4, 5, 6]
         : CUSTOM_POSITIONS.map(p => p.id);
 
       const targetIdx = ccwOrder.indexOf(finalVal);
       const startIdx = secureRandomInt(ccwOrder.length);
-      const laps = 2 + secureRandomInt(2); // 隨機轉 2~3 圈
+      const laps = 2 + secureRandomInt(2);
       const offset = (targetIdx - startIdx + ccwOrder.length) % ccwOrder.length;
       const totalSteps = laps * ccwOrder.length + offset;
       let currentStep = 0;
@@ -857,7 +1185,6 @@
         }
 
         currentStep++;
-        // 由快漸慢的逆時針減速手感（約 55ms 漸緩至 190ms）
         const progress = currentStep / totalSteps;
         const delay = Math.round(55 + Math.pow(progress, 2.4) * 140);
         shuffleTimer = setTimeout(tick, delay);
@@ -907,6 +1234,288 @@
       });
     }
 
+    // ================= 梅花易數邏輯 =================
+    function mod1(n, base) {
+      const r = n % base;
+      return r === 0 ? base : r;
+    }
+
+    // 離線農曆換算（使用系統內建 zh-TW-u-ca-chinese）
+    function getLunarInfo(date = new Date()) {
+      const hour = date.getHours();
+      const hourBranchIdx = Math.floor(((hour + 1) % 24) / 2); // 0=子..11=亥
+      const hourNum = hourBranchIdx + 1;
+      const hourBranch = BRANCHES[hourBranchIdx];
+
+      try {
+        const fmt = new Intl.DateTimeFormat('zh-TW-u-ca-chinese', {
+          year: 'numeric',
+          month: 'numeric',
+          day: 'numeric'
+        });
+        const parts = fmt.formatToParts(date);
+        const yearPart = (parts.find(p => p.type === 'yearName' || p.type === 'year') || {}).value || '';
+        const monthPart = (parts.find(p => p.type === 'month') || {}).value || '1';
+        const dayPart = (parts.find(p => p.type === 'day') || {}).value || '1';
+
+        // 解析地支（例如 丙午 → 午）
+        let yearBranchIdx = -1;
+        for (let i = 0; i < BRANCHES.length; i++) {
+          if (yearPart.includes(BRANCHES[i])) {
+            yearBranchIdx = i;
+            break;
+          }
+        }
+        if (yearBranchIdx === -1) {
+          yearBranchIdx = (date.getFullYear() - 4) % 12;
+        }
+        const yearNum = yearBranchIdx + 1;
+        const yearBranch = BRANCHES[yearBranchIdx];
+
+        // 解析農曆月（處理「正月」「冬月」「臘月」「閏X月」或數字）
+        const cnMonths = { '正': 1, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10, '十一': 11, '冬': 11, '十二': 12, '臘': 12 };
+        let monthNum = parseInt(monthPart.replace(/[^\d]/g, ''), 10);
+        if (!Number.isFinite(monthNum)) {
+          const cleanM = monthPart.replace('閏', '').replace('月', '');
+          monthNum = cnMonths[cleanM] || (date.getMonth() + 1);
+        }
+
+        let dayNum = parseInt(dayPart.replace(/[^\d]/g, ''), 10);
+        if (!Number.isFinite(dayNum)) dayNum = date.getDate();
+
+        return {
+          yearNum, yearBranch, monthNum, dayNum, hourNum, hourBranch,
+          lunarText: `農曆 ${yearBranch}年(${yearNum}) ${monthNum}月 ${dayNum}日 ${hourBranch}時(${hourNum})`
+        };
+      } catch (e) {
+        const yearBranchIdx = (date.getFullYear() - 4) % 12;
+        return {
+          yearNum: yearBranchIdx + 1,
+          yearBranch: BRANCHES[yearBranchIdx],
+          monthNum: date.getMonth() + 1,
+          dayNum: date.getDate(),
+          hourNum,
+          hourBranch,
+          lunarText: `近似干支 ${BRANCHES[yearBranchIdx]}年(${yearBranchIdx + 1}) ${date.getMonth() + 1}月 ${date.getDate()}日 ${hourBranch}時(${hourNum})`
+        };
+      }
+    }
+
+    function updateLunarClock() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const clockStr = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      document.getElementById('mhClockNow').textContent = `國曆 ${clockStr}`;
+      document.getElementById('mhLunarNow').textContent = getLunarInfo(now).lunarText;
+    }
+
+    // 五行生剋判定（以體卦為主體）
+    const SHENG_MAP = { '金': '水', '水': '木', '木': '火', '火': '土', '土': '金' };
+    const KE_MAP = { '金': '木', '木': '土', '土': '水', '水': '火', '火': '金' };
+
+    function evalWuXing(tiWx, otherWx) {
+      if (tiWx === otherWx) {
+        return { label: '比和（吉）', cls: 'good', desc: '五行相同，氣場和諧順暢，利於合作與平穩推進。' };
+      }
+      if (SHENG_MAP[otherWx] === tiWx) {
+        return { label: '用生體（大吉）', cls: 'good', desc: '外在環境或對方生助自己，事半功倍、易得貴人與好結果。' };
+      }
+      if (KE_MAP[tiWx] === otherWx) {
+        return { label: '體剋用（小吉）', cls: 'mid', desc: '自己能掌控局面，事情可成，但需要主動付出心力去推動。' };
+      }
+      if (SHENG_MAP[tiWx] === otherWx) {
+        return { label: '體生用（小凶）', cls: 'bad', desc: '自己耗損付出較多，易有破財、費神或進度拖延之象。' };
+      }
+      if (KE_MAP[otherWx] === tiWx) {
+        return { label: '用剋體（凶）', cls: 'bad', desc: '外在阻礙或壓力較大，宜守不宜進，先避鋒芒再圖後計。' };
+      }
+      return { label: '平', cls: 'mid', desc: '' };
+    }
+
+    function renderMeihuaResult(upper, lower, yao, sourceDesc) {
+      const uT = TRIGRAM_BY_ID[upper];
+      const lT = TRIGRAM_BY_ID[lower];
+      const benBits = [...lT.bits, ...uT.bits]; // 1..6爻
+
+      // 互卦：下互 = 2,3,4爻；上互 = 3,4,5爻
+      const huLowerT = TRIGRAM_BY_BITS[[benBits[1], benBits[2], benBits[3]].join('')];
+      const huUpperT = TRIGRAM_BY_BITS[[benBits[2], benBits[3], benBits[4]].join('')];
+      const huBits = [...huLowerT.bits, ...huUpperT.bits];
+
+      // 變卦：動爻陰陽反轉
+      const bianBits = [...benBits];
+      bianBits[yao - 1] = bianBits[yao - 1] === 1 ? 0 : 1;
+      const bianLowerT = TRIGRAM_BY_BITS[bianBits.slice(0, 3).join('')];
+      const bianUpperT = TRIGRAM_BY_BITS[bianBits.slice(3, 6).join('')];
+
+      const benName = HEXAGRAM_NAMES[`${upper}-${lower}`];
+      const huName = HEXAGRAM_NAMES[`${huUpperT.id}-${huLowerT.id}`];
+      const bianName = HEXAGRAM_NAMES[`${bianUpperT.id}-${bianLowerT.id}`];
+
+      // 體用判定：動爻在 1~3 則下卦為用、上卦為體；動爻在 4~6 則上卦為用、下卦為體
+      const isLowerMoving = yao <= 3;
+      const tiTrigram = isLowerMoving ? uT : lT;
+      const yongBen = isLowerMoving ? lT : uT;
+      const yongBian = isLowerMoving ? bianLowerT : bianUpperT;
+
+      document.getElementById('mhMainTitle').textContent = `${benName} 之 ${bianName}`;
+      document.getElementById('mhMetaTags').innerHTML = `
+        <span class="tag">${sourceDesc}</span>
+        <span class="tag red">第 ${yao} 爻動</span>
+        <span class="tag gold">體卦：${tiTrigram.name}（${tiTrigram.wx}）</span>
+        <span class="tag">用卦：${yongBen.name}（${yongBen.wx}）</span>
+      `;
+
+      // 三卦卡片
+      const triData = [
+        { stage: '本卦（現況）', name: benName, sub: `上${uT.name}(${uT.wx}) 下${lT.name}(${lT.wx})`, bits: benBits, mv: yao },
+        { stage: '互卦（過程）', name: huName, sub: `上${huUpperT.name}(${huUpperT.wx}) 下${huLowerT.name}(${huLowerT.wx})`, bits: huBits, mv: 0 },
+        { stage: '變卦（結果）', name: bianName, sub: `上${bianUpperT.name}(${bianUpperT.wx}) 下${bianLowerT.name}(${bianLowerT.wx})`, bits: bianBits, mv: 0 }
+      ];
+
+      document.getElementById('mhTriGrid').innerHTML = triData.map(g => `
+        <div class="tri-card">
+          <div class="tri-stage">${g.stage}</div>
+          <div class="hexagram-box">${buildHexagramHTML(g.bits, g.mv)}</div>
+          <div class="tri-name">${g.name}</div>
+          <div class="tri-sub">${g.sub}</div>
+        </div>
+      `).join('');
+
+      // 體用五行分析
+      const rBen = evalWuXing(tiTrigram.wx, yongBen.wx);
+      const rHuUp = evalWuXing(tiTrigram.wx, huUpperT.wx);
+      const rHuLo = evalWuXing(tiTrigram.wx, huLowerT.wx);
+      const rBian = evalWuXing(tiTrigram.wx, yongBian.wx);
+
+      document.getElementById('mhWuxingAnalysis').innerHTML = `
+        <div class="wuxing-row ${rBen.cls}">
+          <div><strong>現況（本卦用 ${yongBen.name}${yongBen.wx}）</strong><div style="font-size:0.8rem;color:var(--muted);margin-top:2px;">${rBen.desc}</div></div>
+          <span class="wuxing-rel">${rBen.label}</span>
+        </div>
+        <div class="wuxing-row ${rHuUp.cls}">
+          <div><strong>過程（互卦上 ${huUpperT.name}${huUpperT.wx} / 下 ${huLowerT.name}${huLowerT.wx}）</strong><div style="font-size:0.8rem;color:var(--muted);margin-top:2px;">上互：${rHuUp.label}；下互：${rHuLo.label}</div></div>
+          <span class="wuxing-rel">中間演變</span>
+        </div>
+        <div class="wuxing-row ${rBian.cls}">
+          <div><strong>結局（變卦用 ${yongBian.name}${yongBian.wx}）</strong><div style="font-size:0.8rem;color:var(--muted);margin-top:2px;">${rBian.desc}</div></div>
+          <span class="wuxing-rel">${rBian.label}</span>
+        </div>
+      `;
+
+      // 選看對照《諸葛神數》
+      const num = (upper - 1) * 48 + (lower - 1) * 6 + yao;
+      const rec = dbMap.get(num);
+      document.getElementById('mhZhugeNum').textContent = `諸葛神數 第 ${num} 籤（${uT.name}${lT.name}${yao}）`;
+      document.getElementById('mhZhugePoem').textContent = rec && rec.poem ? rec.poem : '（資料庫載入中或查無資料）';
+      document.getElementById('mhZhugeExp').innerHTML = formatExplanationHTML(rec ? rec.exp : '');
+
+      const card = document.getElementById('mhResultCard');
+      card.classList.add('show');
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // 梅花子分頁切換
+    const mhModeTime = document.getElementById('mhModeTime');
+    const mhModeNum = document.getElementById('mhModeNum');
+    const mhTimePanel = document.getElementById('mhTimePanel');
+    const mhNumPanel = document.getElementById('mhNumPanel');
+
+    mhModeTime.addEventListener('click', () => {
+      mhModeTime.classList.add('active');
+      mhModeNum.classList.remove('active');
+      mhTimePanel.style.display = 'block';
+      mhNumPanel.style.display = 'none';
+      updateLunarClock();
+    });
+
+    mhModeNum.addEventListener('click', () => {
+      mhModeNum.classList.add('active');
+      mhModeTime.classList.remove('active');
+      mhNumPanel.style.display = 'block';
+      mhTimePanel.style.display = 'none';
+    });
+
+    // 時間起卦按鈕
+    document.getElementById('mhCastTimeBtn').addEventListener('click', () => {
+      const info = getLunarInfo(new Date());
+      updateLunarClock();
+      const sumUp = info.yearNum + info.monthNum + info.dayNum;
+      const sumDown = sumUp + info.hourNum;
+      const upper = mod1(sumUp, 8);
+      const lower = mod1(sumDown, 8);
+      const yao = mod1(sumDown, 6);
+      renderMeihuaResult(upper, lower, yao, `時間起卦（${info.yearBranch}年${info.monthNum}月${info.dayNum}日${info.hourBranch}時）`);
+    });
+
+    // 報數起卦按鈕（支援 1～3 數）
+    document.getElementById('mhCastNumBtn').addEventListener('click', () => {
+      const s1 = document.getElementById('mhNum1').value.trim();
+      const s2 = document.getElementById('mhNum2').value.trim();
+      const s3 = document.getElementById('mhNum3').value.trim();
+      const addHour = document.getElementById('mhAddHour').checked;
+
+      const n1 = parseInt(s1, 10);
+      if (!Number.isFinite(n1) || n1 <= 0) {
+        alert('請至少在「數字一」輸入一個正整數');
+        return;
+      }
+
+      const info = getLunarInfo(new Date());
+      let upper, lower, yao, desc;
+
+      if (s2 === '' && s3 === '') {
+        // 單數起卦
+        if (s1.length >= 2) {
+          const mid = Math.floor(s1.length / 2);
+          const partA = parseInt(s1.slice(0, mid), 10);
+          const partB = parseInt(s1.slice(mid), 10);
+          upper = mod1(partA, 8);
+          lower = mod1(partB, 8);
+          yao = mod1(partA + partB + info.hourNum, 6);
+          desc = `單數拆卦（${partA} / ${partB} + ${info.hourBranch}時）`;
+        } else {
+          upper = mod1(n1, 8);
+          lower = mod1(info.hourNum, 8);
+          yao = mod1(n1 + info.hourNum, 6);
+          desc = `單數配時（數${n1} + ${info.hourBranch}時）`;
+        }
+      } else if (s3 === '') {
+        // 雙數起卦
+        const n2 = parseInt(s2, 10);
+        if (!Number.isFinite(n2) || n2 <= 0) {
+          alert('請在「數字二」輸入正整數');
+          return;
+        }
+        upper = mod1(n1, 8);
+        lower = mod1(n2, 8);
+        const yaoBase = n1 + n2 + (addHour ? info.hourNum : 0);
+        yao = mod1(yaoBase, 6);
+        desc = addHour ? `雙數起卦（${n1}, ${n2} + ${info.hourBranch}時）` : `雙數起卦（${n1}, ${n2}）`;
+      } else {
+        // 三數起卦
+        const n2 = parseInt(s2, 10);
+        const n3 = parseInt(s3, 10);
+        if (!Number.isFinite(n2) || n2 <= 0 || !Number.isFinite(n3) || n3 <= 0) {
+          alert('使用三數起卦時，請三個欄位都填入正整數');
+          return;
+        }
+        upper = mod1(n1, 8);
+        lower = mod1(n2, 8);
+        yao = mod1(n3, 6);
+        desc = `三數起卦（${n1}, ${n2}, ${n3}）`;
+      }
+
+      renderMeihuaResult(upper, lower, yao, desc);
+    });
+
+    document.getElementById('mhClearNumBtn').addEventListener('click', () => {
+      document.getElementById('mhNum1').value = '';
+      document.getElementById('mhNum2').value = '';
+      document.getElementById('mhNum3').value = '';
+      document.getElementById('mhResultCard').classList.remove('show');
+    });
+
     document.getElementById('drawBtn').addEventListener('click', runShuffleAndDraw);
     document.getElementById('resetBtn').addEventListener('click', resetAll);
 
@@ -930,6 +1539,7 @@
     initLookupSelectors();
     updateStepUI();
     renderBoard('bagua', null);
+    updateLunarClock();
     loadDatabase();
   </script>
 </body>
