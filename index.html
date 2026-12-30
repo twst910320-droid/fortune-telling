@@ -798,6 +798,8 @@
       font-size: 0.82rem;
     }
 
+    #lookupBtn { min-height:52px; touch-action:manipulation; position:relative; z-index:2; }
+    .result-card.flash { outline:2px solid var(--gold); outline-offset:2px; }
     footer {
       text-align: center;
       font-size: 0.75rem;
@@ -821,7 +823,7 @@
         <h1>八卦銅元占卜</h1>
         <p>諸葛神數 384 籤 · 梅花易數</p>
       </div>
-      <span class="version-badge" id="versionBadge">v1.6</span>
+      <span class="version-badge" id="versionBadge">v1.7</span>
     </header>
 
     <!-- 雙分頁切換 -->
@@ -960,6 +962,9 @@
         <div class="section-label">三卦演變（本卦現況 → 互卦過程 → 變卦結果）</div>
         <div class="tri-grid" id="mhTriGrid"></div>
 
+        <div class="section-label">白話翻譯（先看這個）</div>
+        <div class="exp-block" id="mhPlain"></div>
+
         <div class="section-label">體用五行生剋斷語</div>
         <div class="exp-block" id="mhWuxingAnalysis"></div>
 
@@ -1004,7 +1009,7 @@
       </details>
     </div>
 
-    <footer id="footerVersion">八卦銅元占卜 PWA · v1.6 · 離線支援</footer>
+    <footer id="footerVersion">八卦銅元占卜 PWA · v1.7 · 離線支援</footer>
   </div>
 
 
@@ -1020,7 +1025,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.6';
+    const APP_VERSION = 'v1.7';
     document.getElementById('versionBadge').textContent = APP_VERSION;
     document.getElementById('footerVersion').textContent = `八卦銅元占卜 PWA · ${APP_VERSION} · 離線支援`;
 
@@ -1430,7 +1435,11 @@
 
       const card = document.getElementById('resultCard');
       card.classList.add('show');
-      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      card.classList.remove('flash');
+      void card.offsetWidth;
+      card.classList.add('flash');
+      setTimeout(() => card.classList.remove('flash'), 1600);
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function runShuffleAndDraw() {
@@ -1530,7 +1539,10 @@
         selY.insertAdjacentHTML('beforeend', `<option value="${y}">第 ${y} 爻</option>`);
       }
 
-      document.getElementById('lookupBtn').addEventListener('click', () => {
+      document.getElementById('lookupBtn').addEventListener('click', (e) => {
+        const btn = e.currentTarget;
+        btn.textContent = '已查看，往上看籤詩 ↑';
+        setTimeout(() => { btn.textContent = '查看此卦籤詩'; }, 1800);
         const u = parseInt(selU.value, 10);
         const l = parseInt(selL.value, 10);
         const y = parseInt(selY.value, 10);
@@ -1714,6 +1726,19 @@
       const rHuUp = evalWuXing(tiTrigram.wx, huUpperT.wx);
       const rHuLo = evalWuXing(tiTrigram.wx, huLowerT.wx);
       const rBian = evalWuXing(tiTrigram.wx, yongBian.wx);
+
+      const score = r => r.cls === 'good' ? 2 : r.cls === 'mid' ? 1 : 0;
+      const total = score(rBen) + score(rBian);
+      const verdict = total >= 3 ? '整體偏順，可以推進' : total === 2 ? '有好有壞，邊做邊調整' : '整體偏卡，先守再說';
+      const advice = total >= 3 ? '照計畫走，順勢把事情定下來，不要拖。' : total === 2 ? '不要一次押滿，先做一小步看反應，再決定下一步。' : '先停一下、避開正面衝突，等阻力變小或有人幫忙再動。';
+      document.getElementById('mhPlain').innerHTML = `
+        <div class="exp-item"><strong>一句話結論</strong><span>${verdict}。${advice}</span></div>
+        <div class="exp-item"><strong>誰是誰</strong><span>「體卦」${tiTrigram.name}（${tiTrigram.wx}）代表你自己；「用卦」${yongBen.name}（${yongBen.wx}）代表你問的這件事／對方。</span></div>
+        <div class="exp-item"><strong>現在怎樣（本卦 ${benName}）</strong><span>${rBen.label}：${rBen.desc}</span></div>
+        <div class="exp-item"><strong>中間過程（互卦 ${huName}）</strong><span>上半段${rHuUp.label}、下半段${rHuLo.label}，代表過程會先這樣演變，不要只看開頭就下定論。</span></div>
+        <div class="exp-item"><strong>最後結果（變卦 ${bianName}）</strong><span>${rBian.label}：${rBian.desc}</span></div>
+        <div class="exp-item"><strong>怎麼看</strong><span>本卦＝現在、互卦＝過程、變卦＝結果；第 ${yao} 爻動，代表變化從這一爻開始。以上是卦象翻譯，不是保證，重大決定仍看現實條件。</span></div>
+      `;
 
       document.getElementById('mhWuxingAnalysis').innerHTML = `
         <div class="wuxing-row ${rBen.cls}">
